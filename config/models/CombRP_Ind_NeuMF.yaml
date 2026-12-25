@@ -1,0 +1,201 @@
+# Define the CombRP_Ind_NeuMF recipe and component defaults.
+# Use CombRP for this component. The selected recipe requires this class.
+# Default here is "CombRP".
+model: CombRP
+# Use null for explicit ratings. The parser also accepts a single uniform or popularity key
+# with a positive sample count for compatible models. These recipes use observed rows.
+# Default here is null.
+neg_sampling: null
+# Choose adam for adaptive updates, sgd for plain gradient steps, adagrad for accumulating
+# squared gradients or rmsprop for moving averages. sparse_adam requires sparse gradients.
+# Unknown names fall back to Adam. The child predictors specify their own settings.
+# Default here is "adam".
+learner: adam
+# Use a component mapping for CriteriaRP. Train a separate predictor per field.
+# Default here is the mapping below.
+criteria_model:
+  # Use CriteriaRP for this component. The selected recipe requires this class.
+  # Default here is "CriteriaRP".
+  model: CriteriaRP
+  # Select a compatible RecBole predictor by class name. Only NeuMF has been tested.
+  # CriteriaRP replaces its sigmoid and loss for regression. Default here is "NeuMF".
+  GENERAL_MODEL: NeuMF
+  # Use a positive integer number of factor features per user and item. Increasing it adds
+  # parameters. Default here is 512.
+  mf_embedding_size: 512
+  # Use a positive integer embedding width for each user and item in the dense branch. The
+  # first layer receives twice this width. Default here is 512.
+  mlp_embedding_size: 512
+  # Choose true to include factor interactions or false for the dense branch alone. Enable at
+  # least one branch. Default here is true.
+  mf_train: true
+  # Choose true to include dense layers or false for the factor branch alone. Enable at least
+  # one branch. Default here is true.
+  mlp_train: true
+  # Use false for this independent predictor. V2 rejects true for CriteriaRP.
+  # Default here is false.
+  use_pretrain: false
+  # Set false to train one criterion at a time. True is unsupported. Fold parallelism is
+  # controlled separately. Default here is false.
+  parallel: false
+  # Use null for explicit ratings. The parser also accepts a single uniform or popularity key
+  # with a positive sample count for compatible models. These recipes use observed rows.
+  # Default here is null.
+  neg_sampling: null
+  # Choose adam for adaptive updates, sgd for plain gradient steps, adagrad for accumulating
+  # squared gradients or rmsprop for moving averages. sparse_adam requires sparse gradients.
+  # Unknown names fall back to Adam. Default here is "adam".
+  learner: adam
+  # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+  # updates. Reduce it if the loss becomes unstable. Default here is 0.01.
+  learning_rate: 0.01
+  # Supply a mapping of metrics, selection metric and optional prediction or evaluation
+  # settings for this stage. Default here is the mapping below.
+  validation:
+    # Use one positive integer or a list of positive cutoffs. Rating error metrics do not use
+    # ranking cutoffs. Default here is [10, 20, 30, 40, 50].
+    topk:
+    - 10
+    - 20
+    - 30
+    - 40
+    - 50
+    # Monitor rating errors with RMSE and MAE. AUC applies to overall ratings. RecBole also
+    # registers LogLoss for probabilities. Do not mix rating and ranking measures.
+    # Default here is [RMSE, MAE, AUC].
+    metrics:
+    - RMSE
+    - MAE
+    - AUC
+    # Use a metric present in the rating validation output. Minimize RMSE, MAE or LogLoss, or
+    # maximize AUC when applicable. Prefer RMSE for explicit ratings. Default here is "RMSE".
+    valid_metric: RMSE
+# Configure the OverallRP component in a mapping. It converts the criterion vector into an
+# overall rating. Default here is the mapping below.
+overall_model:
+  # Use OverallRP for this component. The selected recipe requires this class.
+  # Default here is "OverallRP".
+  model: OverallRP
+  # Use zero or null for numeric criterion values. A positive integer embeds each rating
+  # after truncating it toward zero. Default here is 0.
+  mlp_embedding_size: 0
+  # List positive layer widths from input to output. Use a nonempty list. Wider layers
+  # increase the number of parameters. Default here is [256, 128, 64].
+  mlp_hidden_size:
+  - 256
+  - 128
+  - 64
+  # Use a probability from 0 to 1. Zero keeps all activations and one drops them all during
+  # training. Use less than one for a useful signal. Default here is 0.3.
+  dropout_prob: 0.3
+  # Use null for explicit ratings. The parser also accepts a single uniform or popularity key
+  # with a positive sample count for compatible models. These recipes use observed rows.
+  # Default here is null.
+  neg_sampling: null
+  # Choose adam for adaptive updates, sgd for plain gradient steps, adagrad for accumulating
+  # squared gradients or rmsprop for moving averages. sparse_adam requires sparse gradients.
+  # Unknown names fall back to Adam. Default here is "adam".
+  learner: adam
+  # Supply a mapping of metrics, selection metric and optional prediction or evaluation
+  # settings for this stage. Default here is the mapping below.
+  validation:
+    # Use one positive integer or a list of positive cutoffs. Rating error metrics do not use
+    # ranking cutoffs. Default here is [10, 20, 30, 40, 50].
+    topk:
+    - 10
+    - 20
+    - 30
+    - 40
+    - 50
+    # Monitor rating errors with RMSE and MAE. AUC applies to overall ratings. RecBole also
+    # registers LogLoss for probabilities. Do not mix rating and ranking measures.
+    # Default here is [RMSE, MAE, AUC].
+    metrics:
+    - RMSE
+    - MAE
+    - AUC
+    # Use a metric present in the rating validation output. Minimize RMSE, MAE or LogLoss, or
+    # maximize AUC when applicable. Prefer RMSE for explicit ratings. Default here is "RMSE".
+    valid_metric: RMSE
+# Merge partial settings for itm, opentable or yahoo13 into this recipe before applying run
+# overrides. Default here is the mapping below.
+dataset_overrides:
+  # Apply this partial mapping only on itm. Use fields from this same recipe.
+  # Default here is the mapping below.
+  itm:
+    # Apply an optimizer penalty using a nonnegative number. Zero disables it. sparse_adam
+    # ignores this setting. Default here is 0.0001.
+    weight_decay: 0.0001
+    # Use a component mapping for CriteriaRP. Train a separate predictor per field.
+    # Default here is the mapping below.
+    criteria_model:
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters. Default here is [128, 64, 32, 16].
+      mlp_hidden_size:
+      - 128
+      - 64
+      - 32
+      - 16
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.1.
+      dropout_prob: 0.1
+      # Apply an optimizer penalty using a nonnegative number. Zero disables it. sparse_adam
+      # ignores this setting. Default here is 0.0001.
+      weight_decay: 0.0001
+    # Configure the OverallRP component in a mapping. It converts the criterion vector into
+    # an overall rating. Default here is the mapping below.
+    overall_model:
+      # Apply an optimizer penalty using a nonnegative number. Zero disables it. sparse_adam
+      # ignores this setting. Default here is 0.0001.
+      weight_decay: 0.0001
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.001.
+      learning_rate: 0.001
+  # Apply this partial mapping only on opentable. Use fields from this same recipe.
+  # Default here is the mapping below.
+  opentable:
+    # Use a component mapping for CriteriaRP. Train a separate predictor per field.
+    # Default here is the mapping below.
+    criteria_model:
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters. Default here is [128, 64, 32, 16, 8, 4].
+      mlp_hidden_size:
+      - 128
+      - 64
+      - 32
+      - 16
+      - 8
+      - 4
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.3.
+      dropout_prob: 0.3
+    # Configure the OverallRP component in a mapping. It converts the criterion vector into
+    # an overall rating. Default here is the mapping below.
+    overall_model:
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.01.
+      learning_rate: 0.01
+  # Apply this partial mapping only on yahoo13. Use fields from this same recipe.
+  # Default here is the mapping below.
+  yahoo13:
+    # Use a component mapping for CriteriaRP. Train a separate predictor per field.
+    # Default here is the mapping below.
+    criteria_model:
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters. Default here is [128, 64, 32, 16, 8, 4].
+      mlp_hidden_size:
+      - 128
+      - 64
+      - 32
+      - 16
+      - 8
+      - 4
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.4.
+      dropout_prob: 0.4
+    # Configure the OverallRP component in a mapping. It converts the criterion vector into
+    # an overall rating. Default here is the mapping below.
+    overall_model:
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.001.
+      learning_rate: 0.001

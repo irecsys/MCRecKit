@@ -1,0 +1,17 @@
+# Run Hybrid on opentable with five outer folds.
+# Identify the run format. Only MCRecKit.config.v2 selects this loader.
+# Default here is "MCRecKit.config.v2".
+schema: MCRecKit.config.v2
+# Locate the shared documents and models directory. Use a directory path, relative to this
+# file for portability. Default here is "..".
+config_root: ..
+# Select itm for app, data and ease ratings, opentable for restaurants or yahoo13 for movies.
+# Use the name of a bundled data schema. Default here is "opentable".
+dataset: opentable
+# Select a recipe. CombRP_Ind_NeuMF fits one predictor per field, CombRP_MONeuMF shares the
+# network, CriteriaSort ranks fields, HybridRP blends scores, MCTF factorizes the rating
+# tensor and OMOMany uses neighbors. Default here is "HybridRP".
+model: HybridRP
+# Use topn for ranked recommendations. This recipe rejects rating_prediction.
+# Default here is "topn".
+task: topn

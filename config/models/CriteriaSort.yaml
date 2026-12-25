@@ -1,0 +1,199 @@
+# Define the CriteriaSort recipe and component defaults.
+# Use CriteriaSort for this component. The selected recipe requires this class.
+# Default here is "CriteriaSort".
+model: CriteriaSort
+# Choose FastNonDominatedSort, OverallRatingRanking, WeightedSumRanking, AverageRanking,
+# AverageRankRanking, BestRankRanking, CrowdingDistanceRanking, MaximumRanking,
+# FavourRelationRanking, GlobalDetriment, ProfitGain, DistanceBestSolution, LayeringRanking,
+# PreferenceOrderRanking, KDominance or EpsilonDominance. See docs/RANKING.md#sorting-options
+# for the methods and warning, and docs/RANKING.md#choosing-scores-and-breaking-ties
+# for scoring rules. Default here is "FastNonDominatedSort".
+sorting_algorithm: FastNonDominatedSort
+# Break ties under FastNonDominatedSort with any other listed method, or use null
+# to leave ties to the evaluator. Default here is null.
+# In run overrides, model.local_sort defaults to false and scores all eligible
+# items for a user together. Set it to true to compare only tied items. This
+# requires model.sub_sort to be AverageRankRanking, BestRankRanking,
+# CrowdingDistanceRanking, DistanceBestSolution or LayeringRanking.
+# Other combinations with local_sort set to true fail at configuration load time.
+sub_sort: null
+# Add a tolerance to each direction of a FastNonDominatedSort comparison. Use a finite number
+# at least zero. Zero gives strict Pareto comparisons. Default here is 0.
+error_margin: 0
+# Use null for explicit ratings. The parser also accepts a single uniform or popularity key
+# with a positive sample count for compatible models. These recipes use observed rows.
+# Default here is null.
+neg_sampling: null
+# Choose adam for adaptive updates, sgd for plain gradient steps, adagrad for accumulating
+# squared gradients or rmsprop for moving averages. sparse_adam requires sparse gradients.
+# Unknown names fall back to Adam. The child predictors specify their own settings.
+# Default here is "adam".
+learner: adam
+# Use a component mapping for MONeuMF. Share model features across the output fields.
+# Default here is the mapping below.
+criteria_model:
+  # Use MONeuMF for this component. The selected recipe requires this class.
+  # Default here is "MONeuMF".
+  model: MONeuMF
+  # Keep the predictor's own sorter independent of the primary ranking method above.
+  # The available methods are listed at the top of this file. Configure ranking at
+  # the top level. Default here is "FastNonDominatedSort".
+  sorting_algorithm: FastNonDominatedSort
+  # Leave this null to prevent the predictor from inheriting the parent's secondary
+  # method. With FastNonDominatedSort, the other listed methods can break ties.
+  # Configure sub_sort and local_sort on the parent, subject to the limits above.
+  # Default here is null.
+  sub_sort: null
+  # Give the predictor's FastNonDominatedSort its own finite, nonnegative comparison
+  # tolerance. Zero applies no tolerance. Default here is 0.
+  error_margin: 0
+  # Choose true to include factor interactions or false for the dense branch alone. Enable at
+  # least one branch. Default here is true.
+  mf_train: true
+  # Choose true to include dense layers or false for the factor branch alone. Enable at least
+  # one branch. Default here is true.
+  mlp_train: true
+  # Choose false for new weights or true to load compatible MONeuMF branch checkpoints.
+  # Supply mf_pretrain_path or mlp_pretrain_path for each active branch. Old weights without
+  # matching metadata are rejected. Default here is false.
+  use_pretrain: false
+  # Use null for explicit ratings. The parser also accepts a single uniform or popularity key
+  # with a positive sample count for compatible models. These recipes use observed rows.
+  # Default here is null.
+  neg_sampling: null
+  # Choose adam for adaptive updates, sgd for plain gradient steps, adagrad for accumulating
+  # squared gradients or rmsprop for moving averages. sparse_adam requires sparse gradients.
+  # Unknown names fall back to Adam. Default here is "adam".
+  learner: adam
+  # Supply a mapping of metrics, selection metric and optional prediction or evaluation
+  # settings for this stage. Default here is the mapping below.
+  validation:
+    # Use one positive integer or a list of positive cutoffs. Rating error metrics do not use
+    # ranking cutoffs. Default here is [10, 20, 30, 40, 50].
+    topk:
+    - 10
+    - 20
+    - 30
+    - 40
+    - 50
+    # Monitor rating errors with RMSE and MAE. AUC applies to overall ratings. RecBole also
+    # registers LogLoss for probabilities. Do not mix rating and ranking measures.
+    # Default here is [RMSE, MAE, AUC].
+    metrics:
+    - RMSE
+    - MAE
+    - AUC
+    # Use a metric present in the rating validation output. Minimize RMSE, MAE or LogLoss, or
+    # maximize AUC when applicable. Prefer RMSE for explicit ratings. Default here is "RMSE".
+    valid_metric: RMSE
+# Merge partial settings for itm, opentable or yahoo13 into this recipe before applying run
+# overrides. Default here is the mapping below.
+dataset_overrides:
+  # Apply this partial mapping only on itm. Use fields from this same recipe.
+  # Default here is the mapping below.
+  itm:
+    # Apply an optimizer penalty using a nonnegative number. Zero disables it. sparse_adam
+    # ignores this setting. Default here is 0.001.
+    weight_decay: 0.001
+    # Use a component mapping for MONeuMF. Share model features across the output fields.
+    # Default here is the mapping below.
+    criteria_model:
+      # Give one loss coefficient per target field in dataset order. Use nonnegative numbers
+      # with a positive sum. The code checks the length and divides by the sum.
+      # Default here is [1, 1, 1].
+      criteria_weights:
+      - 1
+      - 1
+      - 1
+      # Use a positive integer number of factor features per user and item. Increasing it
+      # adds parameters. Default here is 16.
+      mf_embedding_size: 16
+      # Use a positive integer embedding width for each user and item in the dense branch.
+      # The first layer receives twice this width. Default here is 16.
+      mlp_embedding_size: 16
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters. Default here is [64, 32].
+      mlp_hidden_size:
+      - 64
+      - 32
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.1.
+      dropout_prob: 0.1
+      # Apply an optimizer penalty using a nonnegative number. Zero disables it. sparse_adam
+      # ignores this setting. Default here is 0.001.
+      weight_decay: 0.001
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.0005.
+      learning_rate: 0.0005
+  # Apply this partial mapping only on opentable. Use fields from this same recipe.
+  # Default here is the mapping below.
+  opentable:
+    # Use a component mapping for MONeuMF. Share model features across the output fields.
+    # Default here is the mapping below.
+    criteria_model:
+      # Give one loss coefficient per target field in dataset order. Use nonnegative numbers
+      # with a positive sum. The code checks the length and divides by the sum.
+      # Default here is [1, 1, 1, 1].
+      criteria_weights:
+      - 1
+      - 1
+      - 1
+      - 1
+      # Use a positive integer number of factor features per user and item. Increasing it
+      # adds parameters. Default here is 550.
+      mf_embedding_size: 550
+      # Use a positive integer embedding width for each user and item in the dense branch.
+      # The first layer receives twice this width. Default here is 550.
+      mlp_embedding_size: 550
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters.
+      # Default here is [1024, 512, 256, 128, 64, 32, 16, 8].
+      mlp_hidden_size:
+      - 1024
+      - 512
+      - 256
+      - 128
+      - 64
+      - 32
+      - 16
+      - 8
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.3.
+      dropout_prob: 0.3
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.01.
+      learning_rate: 0.01
+  # Apply this partial mapping only on yahoo13. Use fields from this same recipe.
+  # Default here is the mapping below.
+  yahoo13:
+    # Use a component mapping for MONeuMF. Share model features across the output fields.
+    # Default here is the mapping below.
+    criteria_model:
+      # Give one loss coefficient per target field in dataset order. Use nonnegative numbers
+      # with a positive sum. The code checks the length and divides by the sum.
+      # Default here is [1, 1, 1, 1].
+      criteria_weights:
+      - 1
+      - 1
+      - 1
+      - 1
+      # Use a positive integer number of factor features per user and item. Increasing it
+      # adds parameters. Default here is 512.
+      mf_embedding_size: 512
+      # Use a positive integer embedding width for each user and item in the dense branch.
+      # The first layer receives twice this width. Default here is 512.
+      mlp_embedding_size: 512
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters. Default here is [256, 128, 64, 32, 16].
+      mlp_hidden_size:
+      - 256
+      - 128
+      - 64
+      - 32
+      - 16
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.4.
+      dropout_prob: 0.4
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.01.
+      learning_rate: 0.01

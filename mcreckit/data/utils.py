@@ -1,3 +1,5 @@
+"""Select datasets, samplers and data loaders for a training fold."""
+
 # @Time : 2024/10/24
 # @Author : David Wang, Yong Zheng, Qin Ruan
 
@@ -9,13 +11,21 @@ from recbole.sampler import RepeatableSampler, KGSampler
 from recbole.utils import EvaluatorType, set_color
 
 from mcreckit.data.dataloader.general_dataloader import LabeledRankingEvalDataLoader
+
+
 from mcreckit.sampler import MCSampler
 from mcreckit.utils import MCModelType
-from recbole.data.utils import create_dataset as recbole_create_dataset, _get_AE_dataloader, save_split_dataloaders
+from recbole.data.utils import create_dataset as recbole_create_dataset, save_split_dataloaders
 
 
 def create_dataset(config):
-    """Create dataset from config
+    """Choose the dataset implementation required by the model and fields.
+
+    Args:
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    Returns:
+        Dataset: Initialized dataset for the selected recommendation task.
     """
     model_type = config['MODEL_TYPE']
 
@@ -23,36 +33,39 @@ def create_dataset(config):
         from .dataset import MultiCriteriaDataset
         return MultiCriteriaDataset(config)
 
+    # Supported pointwise leaf APIs use the ordinary RecBole Dataset, with
+    # the same global cleaning as their composite parents. Never reuse an
+    # unversioned, already-filtered RecBole pickle to bypass new cleaning.
+    import recbole.data.dataset as rb_datasets
+    if (getattr(model_type, 'name', None) in ('GENERAL', 'CONTEXT', 'TRADITIONAL', 'DECISIONTREE')
+            and not hasattr(rb_datasets, config['model'] + 'Dataset')):
+        from .dataset.cleaning import CleanedDataset
+        return CleanedDataset(config)
     return recbole_create_dataset(config)
 
 
 def create_samplers(config, dataset, built_datasets):
-    """Create sampler for training, validation and testing.
+    """Build history-aware samplers for the three phases of a fold.
 
     Args:
-        config (Config): An instance object of Config, used to record parameter information.
-        dataset (Dataset): An instance object of Dataset, which contains all interaction records.
-        built_datasets (list of Dataset): A list of split Dataset, which contains dataset for
-            training, validation and testing.
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
+        built_datasets (sequence): Fold datasets in training, validation and test order.
 
     Returns:
-        tuple:
-            - train_sampler (AbstractSampler): The sampler for training.
-            - valid_sampler (AbstractSampler): The sampler for validation.
-            - test_sampler (AbstractSampler): The sampler for testing.
+        tuple: Training, validation and test samplers, with None for unused samplers.
     """
     phases = ['train', 'valid', 'test']
-    train_neg_sample_args = config['train_neg_sample_args']  # David Wang: for rating data: {'strategy': 'none'}
+    train_neg_sample_args = config['train_neg_sample_args']  # for rating data: {'strategy': 'none'}
 
-    # DW: determined by config['eval_args'], if config['eval_args']['mode'] != labeled, it would be set up
-    # DW: config['eval_args']['mode'] == labeled: {'strategy': 'none', 'distribution': 'none'}
+    # Labeled ranking needs histories even when no negatives are drawn.
     eval_neg_sample_args = config['eval_neg_sample_args']
 
-    # David Wang: if 'strategy' == 'none', three samplers are None
+    # Rating evaluation can leave the evaluation samplers unset.
     sampler = None
     train_sampler, valid_sampler, test_sampler = None, None, None
 
-    # David Wang: create training sampler
+    # create training sampler
     if train_neg_sample_args['strategy'] != 'none':
         if not config['repeatable']:
             sampler = MCSampler(phases, built_datasets, train_neg_sample_args['distribution'])
@@ -60,7 +73,7 @@ def create_samplers(config, dataset, built_datasets):
             sampler = RepeatableSampler(phases, dataset, train_neg_sample_args['distribution'])
         train_sampler = sampler.set_phase('train')
 
-    # David Wang: create evaluation sampler
+    # create evaluation sampler
     if eval_neg_sample_args['strategy'] != 'none':
         if sampler is None:
             if not config['repeatable']:
@@ -70,9 +83,9 @@ def create_samplers(config, dataset, built_datasets):
         else:
             sampler.set_distribution(eval_neg_sample_args['distribution'])
         valid_sampler = sampler.set_phase(
-            'valid')  # DW: this sampler has used item for each user in validation data and training data
+            'valid')  # Training and validation history.
         test_sampler = sampler.set_phase(
-            'test')  # DW: this sampler has used item for each user in whole dataset (training, valid, testing)
+            'test')  # Cumulative history across the three splits.
 
     # for ranking evaluation
     elif config['eval_type'] == EvaluatorType.RANKING:
@@ -85,34 +98,34 @@ def create_samplers(config, dataset, built_datasets):
 
 
 def data_preparation(config, dataset, split_data, use_criteria_model=False, save=False):
-    """Split the dataset by :attr:`config['eval_args']` and create training, validation and test dataloader.
+    """Construct phase loaders for a single dataset split.
 
     Args:
-        config (Config): An instance object of Config, used to record parameter information.
-        dataset (Dataset): An instance object of Dataset, which contains all interaction records.
-        split_data: list of split dataset: training, validation, testing
-        use_criteria_model: used for created correct data loader for criteria model training
-        save (bool, optional): If ``True``, it will call :func:`save_datasets` to save split dataset.
-            Defaults to ``False``.
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
+        split_data (sequence): Single fold of training, validation and test datasets.
+        use_criteria_model (bool): Compatibility flag. Loader selection uses the resolved model
+            type. Default is False.
+        save (bool): Request persistence of the prepared loaders. Default is False.
 
     Returns:
-        tuple:
-            - train_data (AbstractDataLoader): The dataloader for training.
-            - valid_data (AbstractDataLoader): The dataloader for validation.
-            - test_data (AbstractDataLoader): The dataloader for testing.
+        tuple: Training, validation and test loaders.
     """
     model_type = config['MODEL_TYPE']
     config = copy.deepcopy(config)
 
     built_datasets = copy.deepcopy(split_data)
+    physical_datasets = list(built_datasets)
+    from .cold_views import protocol_datasets
+    built_datasets = protocol_datasets(config, built_datasets)
 
     logger = getLogger()
 
     train_dataset, valid_dataset, test_dataset = built_datasets
 
-    # David Wang: if config['train_neg_sample_args'] and config['eval_neg_sample_args'] specify 'strategy' to 'none',
-    # there three samplers are empty
-    train_sampler, valid_sampler, test_sampler = create_samplers(config, dataset, built_datasets)
+    # Preserve the existing physical-split history contract. For FIT-warm
+    # users/items its intersection is exactly the same as filtered histories.
+    train_sampler, valid_sampler, test_sampler = create_samplers(config, dataset, physical_datasets)
 
     if model_type != MCModelType.KNOWLEDGE:
         train_data = get_dataloader(config, 'train')(config, train_dataset, train_sampler, shuffle=True)
@@ -140,28 +153,16 @@ def data_preparation(config, dataset, split_data, use_criteria_model=False, save
 
 
 def get_dataloader(config, phase):
-    """Return a dataloader class according to :attr:`config` and :attr:`phase`.
+    """Select the loader class for a task and execution phase.
 
     Args:
-        config (Config): An instance object of Config, used to record parameter information.
-        phase (str): The stage of dataloader. It can only take two values: 'train' or 'evaluation'.
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        phase (str): Training uses train. Other phases select an evaluation loader.
 
     Returns:
-        type: The dataloader class that meets the requirements in :attr:`config` and :attr:`phase`.
+        type or None: Loader class for a recognized combination, otherwise None.
     """
-    register_table = {
-        "MultiDAE": _get_AE_dataloader,
-        "MultiVAE": _get_AE_dataloader,
-        'MacridVAE': _get_AE_dataloader,
-        'CDAE': _get_AE_dataloader,
-        'ENMF': _get_AE_dataloader,
-        'RaCT': _get_AE_dataloader,
-        'RecVAE': _get_AE_dataloader,
-    }
 
-    # David Wang: get data loader based on model name
-    if config['model'] in register_table:
-        return register_table[config['model']](config, phase)
 
     model_type = config['MODEL_TYPE']
     if phase == 'train':
@@ -169,11 +170,15 @@ def get_dataloader(config, phase):
             return TrainDataLoader
         else:
             return KnowledgeBasedDataLoader
-    else:  # David Wang: for evaluation and testing phases based on config['eval_neg_sample_args']['strategy']
+    else:  # for evaluation and testing phases based on config['eval_neg_sample_args']['strategy']
         eval_strategy = config['eval_neg_sample_args']['strategy']
         if config['eval_args']['mode'] == 'labeled' and config['eval_type'] == EvaluatorType.RANKING:
             return LabeledRankingEvalDataLoader
         elif eval_strategy in {'none', 'by'} and config['eval_type'] == EvaluatorType.VALUE:
+
+
             return NegSampleEvalDataLoader
         elif eval_strategy == 'full':
+
+
             return FullSortEvalDataLoader

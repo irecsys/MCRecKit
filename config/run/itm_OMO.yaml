@@ -1,0 +1,37 @@
+# Run OMO on itm with five outer folds.
+# Identify the run format. Only MCRecKit.config.v2 selects this loader.
+# Default here is "MCRecKit.config.v2".
+schema: MCRecKit.config.v2
+# Locate the shared documents and models directory. Use a directory path, relative to this
+# file for portability. Default here is "..".
+config_root: ..
+# Select itm for app, data and ease ratings, opentable for restaurants or yahoo13 for movies.
+# Use the name of a bundled data schema. Default here is "itm".
+dataset: itm
+# Select a recipe. CombRP_Ind_NeuMF fits one predictor per field, CombRP_MONeuMF shares the
+# network, CriteriaSort ranks fields, HybridRP blends scores, MCTF factorizes the rating
+# tensor and OMOMany uses neighbors. Keep the explicit one-pass schedule for OMOMany.
+# Default here is "OMOMany".
+model: OMOMany
+# Use topn for ranked recommendations. This recipe rejects rating_prediction.
+# Default here is "topn".
+task: topn
+# Provide the schedule mapping for this run. OMOMany requires a shared schedule because it
+# does not inherit gradient training. Default here is the mapping below.
+training:
+  # Configure all stages together using epochs, train_batch_size, eval_step and
+  # stopping_step. Only CombRP adds separate criteria_model and overall_model schedules.
+  # Default here is the mapping below.
+  shared:
+    # Choose a positive integer. One pass builds neighborhood statistics without gradient
+    # fitting. Default here is 1.
+    epochs: 1
+    # Use a positive integer interaction count per training batch for itm. The nearest power
+    # of two to 3447 / 10 uses the fold 0 fit row count. Default here is 256.
+    train_batch_size: 256
+    # Use a positive integer for epochs between checks. The schedule parser also accepts
+    # zero, but validation-based selection requires a positive interval. Default here is 1.
+    eval_step: 1
+    # Set nonnegative integer patience in validation checks. This one-pass schedule does not
+    # need extended patience. Default here is 10.
+    stopping_step: 10

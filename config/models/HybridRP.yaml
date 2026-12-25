@@ -1,0 +1,20 @@
+# Define the HybridRP recipe and component defaults.
+# Use HybridRP for this component. The selected recipe requires this class.
+# Default here is "HybridRP".
+model: HybridRP
+# Use null for explicit ratings. The parser also accepts a single uniform or popularity key
+# with a positive sample count for compatible models. These recipes use observed rows.
+# Default here is null.
+neg_sampling: null
+# Blend scores in child order. Provide a finite nonnegative number per child with positive
+# total. The model normalizes the weights and zero removes a contribution.
+# Default here is [0.6, 0.4].
+ranking_weight:
+- 0.6
+- 0.4
+# List child recipes in weight order. Choose one or more of CriteriaSort, CombRP_Ind_NeuMF,
+# CombRP_MONeuMF, MCTF and OMOMany. Recursive references are rejected.
+# Default here is [CriteriaSort, CombRP_MONeuMF].
+sub_models:
+- CriteriaSort
+- CombRP_MONeuMF

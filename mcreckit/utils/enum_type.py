@@ -1,3 +1,5 @@
+"""Define model families and reserved interaction fields."""
+
 # @Time : 2024/10/24
 # @Author : Yong Zheng
 
@@ -7,6 +9,7 @@ from recbole.utils.enum_type import ModelType as RecBoleModelType
 
 
 class MCModelType(Enum):
+    """Extend RecBole model family identifiers with multi-criteria recommendation."""
     GENERAL = RecBoleModelType.GENERAL.value
     SEQUENTIAL = RecBoleModelType.SEQUENTIAL.value
     CONTEXT = RecBoleModelType.CONTEXT.value
@@ -17,13 +20,6 @@ class MCModelType(Enum):
 
 
 class CustomColumn(Enum):
-    """Define all custom constant data here
-
-    """
+    """Name the synthetic criterion-vector and ranking-score columns."""
     CRITERIA_VECTOR = 'criteria_vector'
     RANKING_SCORE = 'ranking_score'
-    PREDICTED_LABEL = 'predicted_label'
-
-
-class CustomConstant(Enum):
-    CHAIN_MODELS = ['DeepCriteriaChain']

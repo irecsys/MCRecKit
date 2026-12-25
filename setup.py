@@ -1,45 +1,24 @@
-from __future__ import absolute_import
-from __future__ import print_function
-from __future__ import division
+"""Declare package metadata and installation requirements for MCRecKit."""
 
-import os
+from pathlib import Path
+import ast
+from setuptools import find_packages, setup
 
-from setuptools import setup, find_packages
-
-install_requires = ['recbole==1.0.1', 'torch>=1.7.0', 'scipy==1.6.0', 'numpy==1.20.0',
-                    'pymoo>=0.6.1', 'numba>=0.56.4', 'xgboost>=2.1.2']
-
-setup_requires = []
-
-extras_require = {
-    'hyperopt': ['hyperopt>=0.2.4']
-}
-
-classifiers = ["License :: OSI Approved :: MIT License"]
-
-# Readthedocs requires Sphinx extensions to be specified as part of
-# install_requires in order to build properly.
-on_rtd = os.environ.get('READTHEDOCS', None) == 'True'
-if on_rtd:
-    install_requires.extend(setup_requires)
-
-setup(
-    name='MCRecKit',
-    version=
-    '1.0.0',  # please remember to edit mcreckit/__init__.py in response, once updating the version
-    description='MCRecKit: An Open-Source Library for Multi-Criteria Recommendations',
-    long_description_content_type="text/markdown",
-    url='https://github.com/irecsys/MCRecKit',
-    author='Yong Zheng, David Xuejun Wang, Qin Ruan',
-    author_email='DeepCARSKit@Gmail.com',
-    packages=[
-        package for package in find_packages()
-        if package.startswith('mcreckit')
-    ],
-    include_package_data=True,
-    install_requires=install_requires,
-    setup_requires=setup_requires,
-    extras_require=extras_require,
-    zip_safe=False,
-    classifiers=classifiers,
-)
+root = Path(__file__).resolve().parent
+tree = ast.parse((root / "mcreckit/__init__.py").read_text(encoding="utf-8"))
+release = next(ast.literal_eval(n.value) for n in tree.body
+               if isinstance(n, ast.Assign) and
+               any(isinstance(t, ast.Name) and t.id == "__version__" for t in n.targets))
+requirements = [s.strip() for s in (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+                if s.strip() and not s.lstrip().startswith("#")]
+setup(name="MCRecKit", version=release, python_requires=">=3.9,<3.10",
+      description='MCRecKit: An Open-Source Library for Multi-Criteria Recommendations',
+      url='https://github.com/irecsys/MCRecKit',
+      author='Yong Zheng, David Xuejun Wang, Qin Ruan',
+      author_email='DeepCARSKit@Gmail.com',
+      classifiers=['License :: OSI Approved :: MIT License',
+                   'Programming Language :: Python :: 3.9'],
+      packages=find_packages(include=["mcreckit", "mcreckit.*"]),
+      install_requires=requirements, extras_require={"test": ["pytest==7.4.4"]},
+      license="MIT", long_description=(root / "README.md").read_text(encoding="utf-8"),
+      long_description_content_type="text/markdown")

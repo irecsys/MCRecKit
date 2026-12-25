@@ -1,0 +1,37 @@
+# Define the OMOMany recipe and component defaults.
+# Use OMOMany for this component. The selected recipe requires this class.
+# Default here is "OMOMany".
+model: OMOMany
+# Use null for observed rows. Synthetic negatives would change the rating matrix.
+# Default here is null.
+neg_sampling: null
+# Merge partial settings for itm, opentable or yahoo13 into this recipe before applying run
+# overrides. Default here is the mapping below.
+dataset_overrides:
+  # Apply this partial mapping only on itm. Use fields from this same recipe.
+  # Default here is the mapping below.
+  itm:
+    # Choose a positive integer number of similar users per item. Values above the user count
+    # are capped. Zero selects the constructor fallback of 40. Large user similarity matrices
+    # can exhaust GPU memory. Default here is 100.
+    k_neighbors: 100
+  # Apply this partial mapping only on opentable. Use fields from this same recipe.
+  # Default here is the mapping below.
+  opentable:
+    # Choose a positive integer number of similar users per item. Values above the user count
+    # are capped. Zero selects the constructor fallback of 40. Large user similarity matrices
+    # can exhaust GPU memory. Default here is 10.
+    k_neighbors: 10
+  # Apply this partial mapping only on yahoo13. Use fields from this same recipe.
+  # Default here is the mapping below.
+  yahoo13:
+    # Choose a positive integer number of similar users per item. Values above the user count
+    # are capped. Zero selects the constructor fallback of 40. Large user similarity matrices
+    # can exhaust GPU memory. Default here is 10.
+    k_neighbors: 10
+# Choose OS for overlap adjusted by agreement on co-rated items, or CRS for intersection
+# divided by union of rated items. Default here is "OS".
+similarity_type: OS
+# Aggregate descending criterion scores. most favors the upper half, least the lower half and
+# many the middle interval from 0.3 to 0.8 of the ordered positions. Default here is "many".
+owa_quantifier: many

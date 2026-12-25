@@ -1,3 +1,5 @@
+"""Preserve multiple rating columns in a RecBole dataset."""
+
 # @Time : 2024/10/24
 # @Author : David Wang, Yong Zheng, Qin Ruan
 
@@ -6,16 +8,18 @@ from recbole.utils import set_color
 from mcreckit.data.dataset.mcdataset import MCDataset
 
 class MultiCriteriaDataset(MCDataset):
-    """ data set class for multi criteria user-item interaction data
+    """Preserve multiple criterion labels during interaction processing.
 
+    Args:
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
     """
 
     def __init__(self, config):
+        """Initialize MultiCriteriaDataset with the arguments documented on the class."""
         super(MultiCriteriaDataset, self).__init__(config)
 
     def _get_field_from_config(self):
-        """Initialization common field names.
-        """
+        """Bind common and multi-criteria dataset fields."""
         self.uid_field = self.config['USER_ID_FIELD']
         self.iid_field = self.config['ITEM_ID_FIELD']
         self.multi_label_field = self.config['MULTI_LABEL_FIELD']

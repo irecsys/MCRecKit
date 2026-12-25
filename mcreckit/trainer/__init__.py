@@ -1,4 +1,4 @@
-from mcreckit.trainer.trainer import *
+"""Expose trainers for individual predictors and composite recommenders."""
 
-__all__ = ['Trainer', 'MultiCriteriaTrainer', 'CriteriaRPTrainer',
-           'OverallRPTrainer', 'CombRPTrainer', 'JointRPTrainer', 'HybridRPTrainer']
+from .trainer import Trainer, MultiCriteriaTrainer, CriteriaRPTrainer, OverallRPTrainer, CombRPTrainer, JointRPTrainer, HybridRPTrainer, CriteriaSortTrainer
+__all__ = ['Trainer', 'MultiCriteriaTrainer', 'CriteriaRPTrainer', 'OverallRPTrainer', 'CombRPTrainer', 'JointRPTrainer', 'HybridRPTrainer', 'CriteriaSortTrainer']

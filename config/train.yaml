@@ -1,0 +1,31 @@
+# Set shared training schedules and dataset batch sizes.
+# Configure gradient training as a mapping containing epochs and early_stopping. OMOMany uses
+# its own schedule. Default here is the mapping below.
+gradient:
+  # Limit the number of training passes to a positive integer. Early stopping can finish
+  # sooner. Default here is 300.
+  epochs: 300
+  # Configure validation-based selection as a mapping of enabled, stopping_step and
+  # eval_step. Default here is the mapping below.
+  early_stopping:
+    # Choose true to keep the best validation state or false to train to the epoch limit
+    # without validation-based restoration. Default here is true.
+    enabled: true
+    # Set patience in validation checks without improvement. Use a positive integer here.
+    # Smaller values stop sooner. Default here is 10.
+    stopping_step: 10
+    # Check validation every N epochs. Set a positive integer. A larger interval reduces
+    # validation cost and checks fewer states. Default here is 1.
+    eval_step: 1
+# Map itm, opentable and yahoo13 to positive training interaction counts per batch.
+# Default here is the mapping below.
+interaction_batch_size:
+  # Use a positive integer interaction count per training batch for itm. The nearest power of
+  # two to 3447 / 10 uses the fold 0 fit row count. Default here is 256.
+  itm: 256
+  # Use a positive integer interaction count per training batch for opentable. The nearest
+  # power of two to 4201 / 10 uses the fold 0 fit row count. Default here is 512.
+  opentable: 512
+  # Use a positive integer interaction count per training batch for yahoo13. The nearest
+  # power of two to 45698 / 10 uses the fold 0 fit row count. Default here is 4096.
+  yahoo13: 4096

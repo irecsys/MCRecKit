@@ -1,3 +1,5 @@
+"""Define shared prediction interfaces, history and rating bounds."""
+
 # @Time   : 2022/01/19
 # @Author : David Wang, Yong Zheng
 
@@ -6,7 +8,6 @@ import importlib
 from logging import getLogger
 
 import numpy as np
-import torch
 from recbole.utils import InputType, set_color
 from torch import nn
 from torch.nn.init import normal_
@@ -15,79 +16,111 @@ from mcreckit.utils.enum_type import CustomColumn, MCModelType
 
 
 class AbstractRecommender(nn.Module):
-    """Base class for all models
-    """
+    """Define loss, prediction and auxiliary-state interfaces for recommenders."""
 
     def __init__(self):
+        """Initialize AbstractRecommender with the arguments documented on the class."""
         self.logger = getLogger()
         self.history = {}
         super(AbstractRecommender, self).__init__()
 
     def calculate_loss(self, interaction):
-        """Calculate the training loss for a batch data.
+        """Specify the training objective for a batch.
 
         Args:
-            interaction (Interaction): Interaction class of the batch.
+            interaction (Interaction): Aligned user and item rows with any required rating fields on
+                the model device.
 
         Returns:
-            torch.Tensor: Training loss, shape: []
+            torch.Tensor or tuple: Scalar loss or component losses supplied by the subclass.
+
+        Raises:
+            NotImplementedError: The base class has no training objective.
         """
         raise NotImplementedError
 
     def predict(self, interaction):
-        """Predict the scores between users and items.
+        """Specify the prediction interface for observed user-item pairs.
 
         Args:
-            interaction (Interaction): Interaction class of the batch.
+            interaction (Interaction): Aligned user and item rows with any required rating fields on
+                the model device.
 
         Returns:
-            torch.Tensor: Predicted scores for given users and items, shape: [batch_size]
+            torch.Tensor: Subclass scores aligned with the interaction rows.
+
+        Raises:
+            NotImplementedError: A concrete predictor is required.
         """
         raise NotImplementedError
 
     def full_sort_predict(self, interaction):
-        """full sort prediction function.
-        Given users, calculate the scores between users and all candidate items.
+        """Specify the full-catalog prediction interface.
 
         Args:
-            interaction (Interaction): Interaction class of the batch.
+            interaction (Interaction): Input batch with one user identifier per row.
 
         Returns:
-            torch.Tensor: Predicted scores for given users and all candidate items,
-            shape: [n_batch_users * n_candidate_items]
+            torch.Tensor: Subclass scores in user-major item order.
+
+        Raises:
+            NotImplementedError: The base implementation provides no catalog scorer.
         """
         raise NotImplementedError
 
     def other_parameter(self):
+        """Collect named attributes outside the PyTorch parameter dictionary.
+
+        Returns:
+            dict: Auxiliary state keyed by attribute name.
+        """
         if hasattr(self, 'other_parameter_name'):
             return {key: getattr(self, key) for key in self.other_parameter_name}
         return dict()
 
     def load_other_parameter(self, para):
+        """Restore auxiliary attributes from a saved prediction state.
+
+        Args:
+            para (dict): Named auxiliary attributes to restore, or None to leave unchanged.
+
+        Returns:
+            None.
+        """
         if para is None:
             return
         for key, value in para.items():
             setattr(self, key, value)
 
     def setHistory(self, history):
+        """Store the history supplied by the caller.
+
+        Args:
+            history (dict): User IDs mapped to previously seen item IDs.
+
+        Returns:
+            None.
+        """
         self.history = history
 
     def __str__(self):
-        """
-        Model prints with number of trainable parameters
-        """
+        """Format the object for display."""
         model_parameters = filter(lambda p: p.requires_grad, self.parameters())
         params = sum([np.prod(p.size()) for p in model_parameters])
         return super().__str__() + set_color('\nTrainable parameters', 'blue') + f': {params}'
 
 
 class GeneralRecommender(AbstractRecommender):
-    """This is a abstract general recommender. All the general model should implement this class.
-    The base general recommender class provide the basic dataset and parameters information.
+    """Bind dataset dimensions, ID columns and device for a single target.
+
+    Args:
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
     """
     type = MCModelType.GENERAL
 
     def __init__(self, config, dataset):
+        """Initialize GeneralRecommender with the arguments documented on the class."""
         super(GeneralRecommender, self).__init__()
 
         # load dataset info
@@ -103,18 +136,17 @@ class GeneralRecommender(AbstractRecommender):
 
 # added by David Wang
 class MultiCriteriaRecommender(GeneralRecommender):
-    """This is an abstract class of multi criteria recommender
+    """Extend the recommendation interface with rating bounds and criterion sorting.
 
+    Args:
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
     """
     type = MCModelType.MULTICRITERIA
     input_type = InputType.POINTWISE
 
     def __init__(self, config, dataset):
-        """
-        Args:
-            config: a Config object
-            dataset: data loader object
-        """
+        """Initialize MultiCriteriaRecommender with the arguments documented on the class."""
         super(MultiCriteriaRecommender, self).__init__(config, dataset)
 
         self.history = {}
@@ -131,7 +163,7 @@ class MultiCriteriaRecommender(GeneralRecommender):
         self.LABEL = config['LABEL_FIELD']
         self.criteria_label = config['MULTI_LABEL_FIELD']
         self.criteria_vector_name = CustomColumn.CRITERIA_VECTOR.name
-        self.predicted_label_name = CustomColumn.PREDICTED_LABEL.name
+
         self.num_criteria = len(self.criteria_label)
         self.max_rating_value = config['RATING_RANGE'][1]
         self.min_rating_value = config['RATING_RANGE'][0]
@@ -151,30 +183,41 @@ class MultiCriteriaRecommender(GeneralRecommender):
             self.sorting_weight = 0
 
     def setHistory(self, history):
+        """Set the item history used for ranking.
+
+        Args:
+            history (dict): User IDs mapped to previously seen item IDs.
+
+        Returns:
+            None.
+        """
         self.history = history
 
     def _init_weights(self, module):
+        """Initialize the model's embedding or factor parameters."""
         if isinstance(module, nn.Embedding):
             normal_(module.weight.data, mean=0.0, std=0.05)
 
     def clamp(self, ratings):
-        """clamp the value in ratings tensor into range of self.min_rating_value and self.max_rating_value:
-            if rating < self.min_rating_value, then rating = self.min_rating_value
-            if rating > self.max_rating_value, then rating = self.max_rating_value
-        Args:
-            a tensor
-        Returns:
+        """Apply configured rating limits through the active prediction policy.
 
+        Args:
+            ratings (torch.Tensor): Rating values in interaction order.
+
+        Returns:
+            torch.Tensor: Bounded native ratings with the input shape and device.
         """
-        return torch.clamp(ratings, min=self.min_rating_value, max=self.max_rating_value)
+        from mcreckit.cold_prediction import protocol_clamp
+        return protocol_clamp(ratings, self.min_rating_value, self.max_rating_value)
 
     def min_max_scale(self, score):
-        """scale value in score tensor to value in [lower_bound, upper_bound] with min max method:
-            v' = (v - min(score)) / (max(score) - min(score)) * (upper_bound - lower_bound) + lower_bound
+        """Scale scores to the configured rating interval.
+
         Args:
-            score: a tensor object
+            score (torch.Tensor): Input scores on the working device.
+
         Returns:
-            a rescaled tensor
+            torch.Tensor: Rescaled values with the original shape.
         """
 
         v_min = score.min()

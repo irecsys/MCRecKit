@@ -1,24 +1,36 @@
+"""Combine criterion predictions with a learned overall rating."""
+
 # @Time : 2021/12/04
 # @Author : David Wang
 
 import copy
 import torch
+from mcreckit.cold_prediction import rating_adapter, protocol_clamp, protocol_predict
 
 from recbole.data.interaction import Interaction
 from mcreckit.model.abstract_recommender import MultiCriteriaRecommender
+from mcreckit.model.ranking_utils import normalize_candidate_scores, scale_fns_scores
 from mcreckit.utils import get_model
 from recbole.utils import init_seed
 
 
 class CombRP(MultiCriteriaRecommender):
-    """
-        CombRP = Combo Rating Prediction
-        This model combine two stages:
-        1). predicting multi-criteria ratings
-        2). estimating the overall rating from predicted multi-criteria ratings
+    """Feed predictions from a criterion model into an overall rating model.
+
+    The criteria_model supplies field predictions in the order expected by the overall_model.
+    The raw interface changes the final rating stage only.
+
+    Args:
+        config (MCConfig or dict): Resolved criteria_model and overall_model settings and rating
+            limits.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
+
+    Returns:
+        CombRP: Initialized model using the dataset field and ID mappings.
     """
 
     def __init__(self, config, dataset):
+        """Initialize CombRP with the arguments documented on the class."""
         super(CombRP, self).__init__(config, dataset)
 
         # get criteria model for criteria rating prediction
@@ -39,20 +51,49 @@ class CombRP(MultiCriteriaRecommender):
         init_seed(config['seed'], True)
         self.overall_model = get_model(self.overall_model_name)(overall_config, dataset)
 
+    @rating_adapter('composite')
     def predict(self, interaction):
+        """Compute the composite score using bounded criterion inputs.
 
+        Args:
+            interaction (Interaction): Aligned user and item rows with any required rating fields on
+                the model device.
+
+        Returns:
+            torch.Tensor: One prediction per pair on the model device.
+        """
+        return self._predict_overall(interaction, raw=False)
+
+    @rating_adapter('composite')
+    def predict_raw(self, interaction):
+        """Keep criterion inputs bounded and request the raw overall output.
+
+        Args:
+            interaction (Interaction): Aligned user and item rows with any required rating fields on
+                the model device.
+
+        Returns:
+            torch.Tensor: One overall score per pair before final clipping.
+        """
+        return self._predict_overall(interaction, raw=True)
+
+    def _predict_overall(self, interaction, raw):
+        """Predict from bounded criteria and optional sorting scores."""
         dic_criteria_ratings = {}
 
         # get criteria rating prediction
         criteria_ratings = self.criteria_model.predict(interaction)
 
-        # clamp predicted rating value between [min, max] and round to closed integer rating
-        criteria_ratings = torch.clamp(criteria_ratings, min=self.min_rating_value, max=self.max_rating_value)
+        # Bound the predicted ratings without rounding.
+        criteria_ratings = protocol_clamp(criteria_ratings, self.min_rating_value, self.max_rating_value)
 
         # sort criteria ratings
         if self.sorting_weight > 0 and self.sorting_algorithm:
-            sort_score = self.sorting_algorithm.sort(interaction, criteria_ratings)
-            sort_score = self.min_max_scale(sort_score).to(self.device)
+            if 0 < self.sorting_weight < 1:
+                sort_score = self.sorting_algorithm.sort(interaction, criteria_ratings, None).to(self.device)
+            else:
+                sort_score = self.sorting_algorithm.sort(interaction, criteria_ratings)
+                sort_score = scale_fns_scores(self, interaction, sort_score).to(self.device)
         else:
             sort_score = torch.zeros(criteria_ratings.shape[0]).to(self.device)
 
@@ -63,7 +104,13 @@ class CombRP(MultiCriteriaRecommender):
             interaction_criteria_ratings = Interaction(dic_criteria_ratings)
 
             # get overall rating
-            overall_rating_score = self.overall_model.predict(interaction_criteria_ratings)
+            overall_rating_score = protocol_predict(self.overall_model, interaction_criteria_ratings, raw=raw)
+
+            if 0 < self.sorting_weight < 1:
+                history = getattr(self.sorting_algorithm, 'candidate_history', None)
+                sort_score = normalize_candidate_scores(sort_score, interaction, self.USER_ID, self.ITEM_ID, history)
+                overall_rating_score = normalize_candidate_scores(
+                    overall_rating_score, interaction, self.USER_ID, self.ITEM_ID, history)
 
             # calculate weighted score
             sort_score = self.sorting_weight * sort_score + (1 - self.sorting_weight) * overall_rating_score

@@ -1,0 +1,66 @@
+# Define the MCTF recipe and component defaults.
+# Use MCTF for this component. The selected recipe requires this class.
+# Default here is "MCTF".
+model: MCTF
+# Set one positive integer rank shared by user, item and rating factors. The core storage
+# grows with the cube of the rank. Default here is 64.
+latent_dims: 64
+# Set the initial factor standard deviation to a finite positive number. A larger value
+# increases the initial scale. Default here is 0.1.
+init_std: 0.1
+# Set the explicit L2 penalty to a finite nonnegative number. Zero disables the penalty. Keep
+# optimizer weight_decay at zero. Default here is 0.01.
+lambda_reg: 0.01
+# Use null to train on observed ratings. MCTF rejects negative sampling.
+# Default here is null.
+neg_sampling: null
+# Use sgd only for this tensor objective. Other optimizers are rejected.
+# Default here is "sgd".
+learner: sgd
+# Set the optimizer penalty to exactly zero. Use lambda_reg for explicit regularization.
+# Default here is 0.0.
+weight_decay: 0.0
+# Set the optimizer step size. Use a finite positive number. Zero freezes parameter updates.
+# Reduce it if the loss becomes unstable. Default here is 1e-05.
+learning_rate: 1.0e-05
+# Supply a mapping of metrics, selection metric and optional prediction or evaluation
+# settings for this stage. Default here is the mapping below.
+validation:
+  # Minimize RMSE on raw overall predictions. The epoch selector accepts only RMSE.
+  # Default here is "RMSE".
+  valid_metric: RMSE
+  # Select the raw overall prediction before clipping. Only raw is allowed for MCTF epoch
+  # selection. Default here is "raw".
+  valid_prediction: raw
+  # Use RMSE and optionally MAE to monitor overall rating errors. Only RMSE and MAE are
+  # accepted here. AUC is not an epoch metric. Default here is [RMSE, MAE].
+  metrics:
+  - RMSE
+  - MAE
+  # Use labeled to validate on observed overall ratings. This epoch channel accepts labeled
+  # only. Default here is "labeled".
+  mode: labeled
+# Use null to disable gradient clipping or supply a mapping for PyTorch clip_grad_norm_ with
+# a positive max_norm and optional norm_type. Default here is null.
+clip_grad_norm: null
+# Merge partial settings for itm, opentable or yahoo13 into this recipe before applying run
+# overrides. Default here is the mapping below.
+dataset_overrides:
+  # Apply this partial mapping only on itm. Use fields from this same recipe.
+  # Default here is the mapping below.
+  itm:
+    # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+    # updates. Reduce it if the loss becomes unstable. Default here is 1e-05.
+    learning_rate: 1.0e-05
+  # Apply this partial mapping only on opentable. Use fields from this same recipe.
+  # Default here is the mapping below.
+  opentable:
+    # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+    # updates. Reduce it if the loss becomes unstable. Default here is 1e-05.
+    learning_rate: 1.0e-05
+  # Apply this partial mapping only on yahoo13. Use fields from this same recipe.
+  # Default here is the mapping below.
+  yahoo13:
+    # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+    # updates. Reduce it if the loss becomes unstable. Default here is 1e-06.
+    learning_rate: 1.0e-06

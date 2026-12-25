@@ -1,0 +1,132 @@
+# Specify the evaluation split, selection rules and reported measures.
+# Define the shared experiment as a mapping with split and root_validation sections.
+# Default here is the mapping below.
+protocol:
+  # Define the partition policy using type and its associated fold count or ratios.
+  # Default here is the mapping below.
+  split:
+    # Choose cv to rotate the test fold or holdout to split once. For holdout also supply
+    # ratios with three positive finite train, validation and test weights.
+    # Default here is "cv".
+    type: cv
+    # Set the number of outer partitions for cv. Use an integer of at least 2 and allow
+    # enough observations per user for selection. Default here is 5.
+    folds: 5
+    # Use inner_valid to reserve validation rows inside each training fold. Legacy mode
+    # (legacy) uses the outer fold in the validation slot. Prefer inner_valid for model
+    # selection. Default here is "inner_valid".
+    protocol: inner_valid
+    # Reserve this fraction of outer training observations for inner validation. Use a finite
+    # number strictly between zero and one. Default here is 0.1.
+    valid_ratio: 0.1
+    # Use user to split within users or null or the string none to partition across all rows.
+    # User grouping is recommended for personalization. Default here is "user".
+    group_by: user
+    # Use RO for random order or TO for time order before splitting. TO needs a timestamp
+    # field. Randomized CV is not a time-based forecast. Default here is "RO".
+    order: RO
+  # Set the final reporting and log comparison rule as a metric and direction mapping.
+  # Trainable components retain their own selection metrics.
+  # Default here is the mapping below.
+  root_validation:
+    # Choose a reported RecBole metric and its positive cutoff where applicable, such as
+    # Recall@10. See the metric list in README.md. Rating prediction requires RMSE.
+    # Default here is "Recall@10".
+    metric: Recall@10
+    # Choose maximize for higher scores or minimize for lower errors. The direction must
+    # match the registered metric. Default here is "maximize".
+    direction: maximize
+# Map topn to ranking settings and rating_prediction to pointwise error settings.
+# Default here is the mapping below.
+tasks:
+  # Configure catalog ranking with a mapping of ranking metrics, cutoffs and evaluation
+  # settings. Default here is the mapping below.
+  topn:
+    # Choose one positive integer or a list of positive integer recommendation cutoffs.
+    # Include the root validation cutoff when ranking. Default here is [10, 20, 30, 40, 50].
+    topk:
+    - 10
+    - 20
+    - 30
+    - 40
+    - 50
+    # Select ranking metrics from Recall, Precision, NDCG, Hit, MAP, MRR, GAUC, ItemCoverage,
+    # AveragePopularity, ShannonEntropy, GiniIndex and TailPercentage. See README.md for
+    # their roles. These examples also derive F1 from precision and recall.
+    # Default here is [Recall, Precision, NDCG].
+    metrics:
+    - Recall
+    - Precision
+    - NDCG
+    # Use labeled for explicit ratings and threshold-based ranking. RecBole also recognizes
+    # full for full-catalog ranking and uniN or popN for N sampled items. Those modes use
+    # different loader paths. See README.md. Default here is "labeled".
+    mode: labeled
+    # Use a positive integer as the evaluation batch budget. Full ranking groups complete
+    # users and may exceed the budget for one catalog. Smaller values can reduce memory use.
+    # Default here is 4096.
+    eval_batch_size: 4096
+    # Choose a nonnegative integer number of decimal places for reporting. This affects
+    # rounding, not the training objective. Default here is 4.
+    metric_decimal_place: 4
+    # Choose false for phase-specific histories or true to request a repeatable sampler on
+    # sampling paths. Labeled ranking still uses cumulative histories. Default here is false.
+    repeatable: false
+    # Choose warm_only for users and items observed in training, or mean_fallback for
+    # training means on supported cold rows. Selection stays warm. Do not combine
+    # mean_fallback with fill_overall. Default here is "warm_only".
+    cold_start_strategy: warm_only
+    # Merge partial settings for itm, opentable or yahoo13 into this recipe before applying
+    # run overrides. Default here is the mapping below.
+    dataset_overrides:
+      # Apply this partial mapping only on yahoo13. Only eval_batch_size can change here.
+      # Default here is the mapping below.
+      yahoo13:
+        # Use a positive integer as the evaluation batch budget. Full ranking groups complete
+        # users and may exceed the budget for one catalog. Smaller values can reduce memory
+        # use. Default here is 65536.
+        eval_batch_size: 65536
+  # Configure rating evaluation with a mapping of errors, optional AUC and the RMSE selection
+  # rule. Default here is the mapping below.
+  rating_prediction:
+    # Require RMSE for squared error sensitivity and MAE for absolute error. Optionally add
+    # AUC for users with both threshold classes. No eligible users yields NaN.
+    # Default here is [RMSE, MAE].
+    metrics:
+    - RMSE
+    - MAE
+    # Use labeled for explicit ratings and threshold-based ranking. RecBole also recognizes
+    # full for full-catalog ranking and uniN or popN for N sampled items. Those modes use
+    # different loader paths. See README.md. Default here is "labeled".
+    mode: labeled
+    # Limit rating pairs per evaluation batch to a positive integer. Lower the budget if
+    # device memory is tight. Default here is 4096.
+    eval_batch_size: 4096
+    # Choose a nonnegative integer number of decimal places for reporting. This affects
+    # rounding, not the training objective. Default here is 4.
+    metric_decimal_place: 4
+    # Choose false for phase-specific histories or true to request a repeatable sampler on
+    # sampling paths. Labeled ranking still uses cumulative histories. Default here is false.
+    repeatable: false
+    # Choose warm_only for users and items observed in training, or mean_fallback for
+    # training means on supported cold rows. Selection stays warm. Do not combine
+    # mean_fallback with fill_overall. Default here is "warm_only".
+    cold_start_strategy: warm_only
+    # Use a mapping with metric RMSE and direction minimize to select lower overall error.
+    # Default here is the mapping below.
+    root_validation:
+      # Use RMSE to measure overall rating error. This task requires exactly RMSE for root
+      # validation. Default here is "RMSE".
+      metric: RMSE
+      # Use minimize for RMSE. A lower error is better. The opposite direction is rejected.
+      # Default here is "minimize".
+      direction: minimize
+    # Merge partial settings for itm, opentable or yahoo13 into this recipe before applying
+    # run overrides. Default here is the mapping below.
+    dataset_overrides:
+      # Apply this partial mapping only on yahoo13. Only eval_batch_size can change here.
+      # Default here is the mapping below.
+      yahoo13:
+        # Limit rating pairs per evaluation batch to a positive integer. Lower the budget if
+        # device memory is tight. Default here is 65536.
+        eval_batch_size: 65536

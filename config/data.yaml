@@ -1,0 +1,122 @@
+# Map the three bundled interaction tables to model fields.
+# Define a mapping for each bundled dataset, keyed by itm, opentable and yahoo13.
+# Default here is the mapping below.
+datasets:
+  # Define the column and rating mapping for itm. Keep names aligned with the interaction
+  # header. Default here is the mapping below.
+  itm:
+    # Match the interaction folder to the selected dataset. Keep itm for this schema.
+    # Default here is "itm".
+    dataset: itm
+    # Set the delimiter to match the interaction file. The bundled files use a single comma.
+    # Default here is ",".
+    field_separator: ','
+    # Use the user identifier field name from the interaction header.
+    # Default here is "user_id".
+    USER_ID_FIELD: user_id
+    # Use the item identifier field name from the interaction header.
+    # Default here is "item_id".
+    ITEM_ID_FIELD: item_id
+    # Choose the numeric overall target column. Use the same field in threshold.
+    # Default here is "rating".
+    LABEL_FIELD: rating
+    # Set criterion order for model outputs, losses and sorting. Use a nonempty list of
+    # distinct numeric field names, excluding LABEL_FIELD. Default here is [app, data, ease].
+    MULTI_LABEL_FIELD:
+    - app
+    - data
+    - ease
+    # Give the inclusive minimum and maximum as two increasing numbers. Bounds control rating
+    # clipping and embedding indices. Default here is [1, 5].
+    RATING_RANGE:
+    - 1
+    - 5
+    # Map the overall rating field to one numeric lower bound. Equality counts as positive
+    # for ranking and AUC. Default here is the mapping below.
+    threshold:
+      # Use a numeric threshold on the dataset rating scale. Observed ratings at or above it
+      # label positive interactions. Higher values select fewer positives. Default here is 4.
+      rating: 4
+    # Use null to read all fields or map the file type to a list of column names including
+    # all IDs, ratings and criteria required here. Default here is null.
+    load_col: null
+  # Define the column and rating mapping for opentable. Keep names aligned with the
+  # interaction header. Default here is the mapping below.
+  opentable:
+    # Match the interaction folder to the selected dataset. Keep opentable for this schema.
+    # Default here is "opentable".
+    dataset: opentable
+    # Set the delimiter to match the interaction file. The bundled files use a single comma.
+    # Default here is ",".
+    field_separator: ','
+    # Use the user identifier field name from the interaction header.
+    # Default here is "user_id".
+    USER_ID_FIELD: user_id
+    # Use the item identifier field name from the interaction header.
+    # Default here is "item_id".
+    ITEM_ID_FIELD: item_id
+    # Choose the numeric overall target column. Use the same field in threshold.
+    # Default here is "rating".
+    LABEL_FIELD: rating
+    # Set criterion order for model outputs, losses and sorting. Use a nonempty list of
+    # distinct numeric field names, excluding LABEL_FIELD.
+    # Default here is [food, service, ambience, value].
+    MULTI_LABEL_FIELD:
+    - food
+    - service
+    - ambience
+    - value
+    # Give the inclusive minimum and maximum as two increasing numbers. Bounds control rating
+    # clipping and embedding indices. Default here is [1, 5].
+    RATING_RANGE:
+    - 1
+    - 5
+    # Map the overall rating field to one numeric lower bound. Equality counts as positive
+    # for ranking and AUC. Default here is the mapping below.
+    threshold:
+      # Use a numeric threshold on the dataset rating scale. Observed ratings at or above it
+      # label positive interactions. Higher values select fewer positives. Default here is 4.
+      rating: 4
+    # Use null to read all fields or map the file type to a list of column names including
+    # all IDs, ratings and criteria required here. Default here is null.
+    load_col: null
+  # Define the column and rating mapping for yahoo13. Keep names aligned with the interaction
+  # header. Default here is the mapping below.
+  yahoo13:
+    # Match the interaction folder to the selected dataset. Keep yahoo13 for this schema.
+    # Default here is "yahoo13".
+    dataset: yahoo13
+    # Set the delimiter to match the interaction file. The bundled files use a single comma.
+    # Default here is ",".
+    field_separator: ','
+    # Use the user identifier field name from the interaction header.
+    # Default here is "user_id".
+    USER_ID_FIELD: user_id
+    # Use the item identifier field name from the interaction header.
+    # Default here is "item_id".
+    ITEM_ID_FIELD: item_id
+    # Choose the numeric overall target column. Use the same field in threshold.
+    # Default here is "rating".
+    LABEL_FIELD: rating
+    # Set criterion order for model outputs, losses and sorting. Use a nonempty list of
+    # distinct numeric field names, excluding LABEL_FIELD.
+    # Default here is [rating1, rating2, rating3, rating4].
+    MULTI_LABEL_FIELD:
+    - rating1
+    - rating2
+    - rating3
+    - rating4
+    # Give the inclusive minimum and maximum as two increasing numbers. Bounds control rating
+    # clipping and embedding indices. Default here is [1, 13].
+    RATING_RANGE:
+    - 1
+    - 13
+    # Map the overall rating field to one numeric lower bound. Equality counts as positive
+    # for ranking and AUC. Default here is the mapping below.
+    threshold:
+      # Use a numeric threshold on the dataset rating scale. Observed ratings at or above it
+      # label positive interactions. Higher values select fewer positives. Default here is 8.
+      rating: 8
+    # Use null to read all fields or map the file type to a list of column names including
+    # all IDs, ratings and criteria required here. Default here is null.
+    load_col: null

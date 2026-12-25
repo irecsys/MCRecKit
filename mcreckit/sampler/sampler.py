@@ -1,3 +1,5 @@
+"""Track each user's observed items across sampling phases."""
+
 # @Time : 2024/10/24
 # @Author : David Wang, Yong Zheng, Qin Ruan
 
@@ -7,26 +9,36 @@ from recbole.sampler import Sampler
 
 
 class MCSampler(Sampler):
-    """MCSampler with overridden functions
+    """Accumulate per-user item histories across ordered data phases.
+
+    Args:
+        phases (sequence): Ordered sampler phase names.
+        datasets (sequence): Dataset partitions in phase order with training first.
+        distribution (str): Sampling distribution such as uniform or popularity. Default is
+            'uniform'.
+        neg_sampling (dict or None): Negative-sampling options, or None when disabled. Default
+            is None.
     """
 
     def __init__(self, phases, datasets, distribution='uniform', neg_sampling=None):
+        """Initialize MCSampler with the arguments documented on the class."""
         self.neg_sampling = neg_sampling
 
         super(MCSampler, self).__init__(phases, datasets, distribution)
 
     def get_used_ids(self):
-        """
+        """Build cumulative used-item sets in phase order.
+
         Returns:
-            dict: Used item_ids is the same as positive item_ids.
-            Key is phase, and value is a numpy.ndarray which index is user_id, and element is a set of item_ids.
+            dict: Phase names mapped to arrays of item sets indexed by user ID.
+
+        Raises:
+            ValueError: Negative sampling is enabled and a user has interacted with every real item.
         """
-        # this dictionary has used item id for each user in three dataset: training, evaluation and teting
+        # this dictionary has used item id for each user in three dataset: training, evaluation and testing
         used_item_id = dict()
 
         # for each user, set up an empty set
-        # DW: used_item_id['valid'] = used_item_id['train'] and {used id in valid dataset}
-        # DW: used_item_id['test'] = used_item_id['valid'] and {used id in testing dataset}
         last = [set() for _ in range(self.user_num)]
         for phase, dataset in zip(self.phases, self.datasets):
             cur = np.array([set(s) for s in last])

@@ -1,216 +1,245 @@
-
-
-<!DOCTYPE html>
-<html class="writer-html5" lang="en">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to MCRecKit’s documentation! &mdash; MCRecKit 1.0.0 documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=80d5e7a1" />
-      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-
-  
-      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=af2ce170"></script>
-      <script src="_static/doctools.js?v=888ff710"></script>
-      <script src="_static/sphinx_highlight.js?v=4825356b"></script>
-      <script src="_static/clipboard.min.js?v=a7894cd8"></script>
-      <script src="_static/copybutton.js?v=f281be69"></script>
-    <script src="_static/js/theme.js"></script>
-    <link rel="index" title="Index" href="genindex.html" />
-    <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="MCRecKit" href="mcreckit/modules.html" /> 
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCRecKit 2.0.0 — MCRecKit 2.0.0</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
+    .shell{max-width:1480px;display:grid;grid-template-columns:19rem minmax(0,1fr);margin:auto}
+    aside{position:sticky;top:0;overflow:auto;height:100vh;background:#273444;color:#eef6ff}
+    .brand{display:block;text-align:center;background:#226d9d;color:white;font-weight:700;padding:1.4rem}
+    aside p{font-weight:700;color:#87cef3;margin:1.4em 1rem .4rem}
+    aside ul{list-style:none;margin:0;padding:0}
+    aside a{overflow-wrap:anywhere;display:block;padding:.4rem 1rem;color:#e6eff6;font-size:.9rem}
+    aside li.current>a{background:white;color:#1e425f;font-weight:600}
+    aside a:hover{background:#14587c;color:white}
+    main{padding:2.1rem clamp(1rem,4vw,4.2rem);background:white;min-width:0;overflow-wrap:anywhere}
+    a{color:#13618d;text-decoration:none} a:hover{text-decoration:underline}
+    h1,h2,h3,h4{font-family:Georgia,serif;line-height:1.3;color:#153f58}
+    h1{font-size:1.9rem} h2{margin-top:1.6em}
+    .headerlink{opacity:0;margin-left:.3em} :hover>.headerlink,.headerlink:focus{opacity:1}
+    code,pre,.sig{font:90%/1.5 ui-monospace,monospace}
+    code{color:#8b3a24} pre{background:#f1f5f8;padding:1rem;overflow:auto;border-radius:.35em}
+    dt.sig{background:#e9f4fb;border-top:3px solid #5a9bc4;padding:.6rem;color:#143955}
+    dl,dd{margin:1em 0} dd{margin-left:1.2rem} .field-list dt{font-weight:600}
+    table{border-collapse:collapse} th,td{border:1px solid #dae2e7;padding:.4em .6em}
+    .wy-breadcrumbs,.wy-breadcrumbs li{display:inline;padding:0;margin-right:.4rem}
+    .icon-home::before{content:"API home /"}
+    .wy-breadcrumbs li{font-size:.9rem} .wy-breadcrumbs-aside{display:none!important}
+    hr{border:0;border-top:1px solid #cfdce5;margin:1.5em 0}
+    footer{font-size:.9rem;margin-top:3em;color:#506477}
+    .rst-footer-buttons{display:flex;justify-content:space-between}
+    .btn{background:#e9f4fb;padding:.4rem .8rem}
+    footer [role=contentinfo]{margin-top:1em}
+    @media(max-width:820px){.shell{display:block}aside{position:static;height:auto;max-height:13rem}dd{margin-left:.4rem}}
+    @media print{aside,.rst-footer-buttons,.headerlink{display:none}.shell{display:block}}
+  </style>
 </head>
-
-<body class="wy-body-for-nav"> 
-  <div class="wy-grid-for-nav">
-    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
-      <div class="wy-side-scroll">
-        <div class="wy-side-nav-search" >
-
-          
-          
-          <a href="#" class="icon icon-home">
-            MCRecKit
-          </a>
-<div role="search">
-  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
-    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
-    <input type="hidden" name="check_keywords" value="yes" />
-    <input type="hidden" name="area" value="default" />
-  </form>
-</div>
-        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<body>
+<div class="shell">
+  <aside aria-label="Module navigation">
+    <a class="brand" href="#">MCRecKit 2.0.0</a>
+    <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="mcreckit/modules.html">MCRecKit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/run_config.html">run_config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.html">mcreckit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.html">mcreckit.config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.cold_start.html">mcreckit.config.cold_start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.configurator.html">mcreckit.config.configurator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.cv.html">mcreckit.config.cv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.experiment.html">mcreckit.config.experiment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.fields.html">mcreckit.config.fields</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.missing.html">mcreckit.config.missing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.v2.html">mcreckit.config.v2</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Prediction and ranking</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.html">mcreckit.model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.criteriasort.html">mcreckit.model.multi_criteria_recommender.criteriasort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.hybridrp.html">mcreckit.model.multi_criteria_recommender.hybridrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.jointrp.html">mcreckit.model.multi_criteria_recommender.jointrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.mctf.html">mcreckit.model.multi_criteria_recommender.mctf</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.moneumf.html">mcreckit.model.multi_criteria_recommender.moneumf</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.omomany.html">mcreckit.model.multi_criteria_recommender.omomany</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.overallrp.html">mcreckit.model.multi_criteria_recommender.overallrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.pareto_sort.html">mcreckit.model.pareto_sort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.ranking_utils.html">mcreckit.model.ranking_utils</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data and sampling</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.html">mcreckit.data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.cold_views.html">mcreckit.data.cold_views</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.utils.html">mcreckit.data.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.html">mcreckit.sampler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.evaluator.html">mcreckit.evaluator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.cold_prediction.html">mcreckit.cold_prediction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.criterion_metrics.html">mcreckit.criterion_metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.divergence.html">mcreckit.divergence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.final_ranking.html">mcreckit.final_ranking</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Logging, checkpoints and utilities</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.html">mcreckit.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.argument_list.html">mcreckit.utils.argument_list</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.checkpoint.html">mcreckit.utils.checkpoint</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.checkpoint_io.html">mcreckit.utils.checkpoint_io</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.enum_type.html">mcreckit.utils.enum_type</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.logger.html">mcreckit.utils.logger</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.metric_aggregation.html">mcreckit.utils.metric_aggregation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.run_status.html">mcreckit.utils.run_status</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.utils.html">mcreckit.utils.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.validation.html">mcreckit.utils.validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.workflow_tools.html">mcreckit.utils.workflow_tools</a></li>
 </ul>
 
-        </div>
-      </div>
-    </nav>
-
-    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="#">MCRecKit</a>
-      </nav>
-
-      <div class="wy-nav-content">
-        <div class="rst-content">
-          <div role="navigation" aria-label="Page navigation">
+  </aside>
+  <main>
+    <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">Welcome to MCRecKit’s documentation!</li>
+      <li class="breadcrumb-item active">MCRecKit 2.0.0</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
 </div>
-          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
-           <div itemprop="articleBody">
-             
-  <section id="welcome-to-mcreckit-s-documentation">
-<h1>Welcome to MCRecKit’s documentation!<a class="headerlink" href="#welcome-to-mcreckit-s-documentation" title="Permalink to this heading">¶</a></h1>
-</section>
-<section id="mcreckit-introduction">
-<h1>MCRecKit: Introduction<a class="headerlink" href="#mcreckit-introduction" title="Permalink to this heading">¶</a></h1>
-<a class="reference external image-reference" href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-orange.svg" /></a>
-<a class="reference external image-reference" href="https://badges.aleen42.com/src/python.svg"><img alt="Python" src="https://badges.aleen42.com/src/python.svg" /></a>
-<p>MCRecKit is a Python-based open-source library for multi-criteria
-recommender systems (MCRSs). It was built upon RecBole v1.0.1.</p>
-<p>MCRecKit implements multi-stage MCRS algorithms, where usually two stages are involved:
-1. Predicting multi-criteria ratings by given a user and an item.
-2. Aggregating the predicted multi-criteria ratings for either rating prediction or top-N recommendation tasks.</p>
-<p>In terms of the second step above, two strategies (i.e., MLP and MC-ranking)
-were provided. The multi-layer perceptron (MLP) can be used to estimate the overall rating
-from the predicted multi-criteria ratings. The multi-criteria ranking (MC-ranking) can provide
-top-N item recommendations directly by utilizing ranking methods (such as Pareto ranking) based on predicted multi-criteria
-ratings. CUDA programming was used to accelerate the process of Pareto rankings.</p>
-<section id="running-environments">
-<h2>Running Environments<a class="headerlink" href="#running-environments" title="Permalink to this heading">¶</a></h2>
-<p>The library was tested and run on Python 3.9.20. You can create a conda environment by using:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>mcreckit<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.9.20
-conda<span class="w"> </span>activate<span class="w"> </span>mcreckit
+    <article><section id="mcreckit-2-0-0">
+<h1>MCRecKit 2.0.0<a class="headerlink" href="#mcreckit-2-0-0" title="Link to this heading"></a></h1>
+<section id="multi-criteria-recommendations">
+<h2>Multi-criteria recommendations<a class="headerlink" href="#multi-criteria-recommendations" title="Link to this heading"></a></h2>
+<p>Start with a run descriptor under <code class="docutils literal notranslate"><span class="pre">config/run/</span></code>. Use
+<a class="reference internal" href="api/mcreckit.config.v2.html#mcreckit.config.v2.resolve" title="mcreckit.config.v2.resolve"><code class="xref py py-func docutils literal notranslate"><span class="pre">mcreckit.config.v2.resolve()</span></code></a> to inspect its component settings
+and <a class="reference internal" href="api/mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">mcreckit.config.configurator.MCConfig</span></code></a> to construct
+the configuration used for training. The following example reads a
+recipe from the project root without fitting a model.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from mcreckit.config.v2 import resolve
+
+spec = resolve("config/run/itm_IndNeuMF.yaml")
+print(spec.native["model"])
+print(spec.effective_schedule)
 </pre></div>
 </div>
-<p>Required libraries can be installed using:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-</pre></div>
-</div>
-<p>The command above will install CPU-only PyTorch. If you do need GPU-supported
-Pytorch, refer to <a class="reference external" href="https://pytorch.org/get-started/locally/">https://pytorch.org/get-started/locally/</a> for installation.</p>
-<p>In addition, for algorithms using multi-criteria rankings (e.g., CriteriaSort), we utilized
-CUDA programming for accelerations. Users need to further install cudatoolkit. An example in
-conda environment can be shown below:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>conda<span class="w"> </span>install<span class="w"> </span>cudatoolkit
-</pre></div>
-</div>
-<p>The library was tested by using the following environments:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">python==3.9.20</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">recbole==1.0.1</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">numpy==1.20.0</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">lightgbm==4.5.0</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">xgboost==2.1.1</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">numba==0.58.1</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pymoo==0.6.1.2</span></code></p></li>
-</ul>
-<p>Note that you may need to downgrade numpy to 1.20.0 for compatibility concerns.</p>
-</section>
-<section id="quick-start">
-<h2>Quick-Start<a class="headerlink" href="#quick-start" title="Permalink to this heading">¶</a></h2>
-<p>With the source code, you can use the provided script for initial usage of our library:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>run_config<span class="w"> </span>run/CombRP_Independent.yaml
-</pre></div>
-</div>
-</section>
-<section id="data-sets">
-<h2>Data Sets<a class="headerlink" href="#data-sets" title="Permalink to this heading">¶</a></h2>
-<p>Three data sets, including ITM-Rec, OpenTable, and Yahoo!Movies, are provided in the <code class="docutils literal notranslate"><span class="pre">dataset</span></code> folder.</p>
-</section>
-<section id="major-releases">
-<h2>Major Releases<a class="headerlink" href="#major-releases" title="Permalink to this heading">¶</a></h2>
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Releases</p></th>
-<th class="head"><p>Date</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>v1.0.0</p></td>
-<td><p>11/24/2024</p></td>
-</tr>
-</tbody>
-</table>
-</section>
-<section id="contributors">
-<h2>Contributors<a class="headerlink" href="#contributors" title="Permalink to this heading">¶</a></h2>
-<ul class="simple">
-<li><p>Dr. Yong Zheng, Illinois Institute of Technology, USA</p></li>
-<li><p>Dr. David Xuejun Wang, Morningstar, Inc., USA</p></li>
-<li><p>Dr. Qin Ruan, University College Dublin, Ireland</p></li>
-</ul>
-</section>
-<section id="references">
-<h2>References<a class="headerlink" href="#references" title="Permalink to this heading">¶</a></h2>
-<ul class="simple">
-<li><p>Yong Zheng, David Xuejun Wang, Qin Ruan.
-“MCRecKit: An Open-Source Library for Multi-Criteria Recommendations”，2024 IEEE/WIC International Conference on Web Intelligence and Intelligent Agent Technology (WI-IAT). IEEE, 2024.</p></li>
-</ul>
+<p>For command line usage, start with <a class="reference internal" href="api/run_config.html#module-run_config" title="run_config"><code class="xref py py-mod docutils literal notranslate"><span class="pre">run_config</span></code></a>. For the nine
+model classes, see the prediction and ranking reference below.
+The data modules describe preprocessing and fold construction.
+The evaluation modules expose the relevance rule and candidate order.</p>
 <div class="toctree-wrapper compound">
-<p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="mcreckit/modules.html">MCRecKit</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="mcreckit/check_gpu.html">check_gpu module</a></li>
-<li class="toctree-l2"><a class="reference internal" href="mcreckit/check_torch.html">check_torch module</a></li>
-<li class="toctree-l2"><a class="reference internal" href="mcreckit/mcreckit.html">mcreckit package</a></li>
-<li class="toctree-l2"><a class="reference internal" href="mcreckit/run_config.html">run_config module</a></li>
-<li class="toctree-l2"><a class="reference internal" href="mcreckit/setup.html">setup module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/run_config.html">run_config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.html">mcreckit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.html">mcreckit.config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.cold_start.html">mcreckit.config.cold_start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.configurator.html">mcreckit.config.configurator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.cv.html">mcreckit.config.cv</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.experiment.html">mcreckit.config.experiment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.fields.html">mcreckit.config.fields</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.missing.html">mcreckit.config.missing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.config.v2.html">mcreckit.config.v2</a></li>
 </ul>
-</li>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Prediction and ranking</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.html">mcreckit.model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.criteriasort.html">mcreckit.model.multi_criteria_recommender.criteriasort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.hybridrp.html">mcreckit.model.multi_criteria_recommender.hybridrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.jointrp.html">mcreckit.model.multi_criteria_recommender.jointrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.mctf.html">mcreckit.model.multi_criteria_recommender.mctf</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.moneumf.html">mcreckit.model.multi_criteria_recommender.moneumf</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.omomany.html">mcreckit.model.multi_criteria_recommender.omomany</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.overallrp.html">mcreckit.model.multi_criteria_recommender.overallrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.pareto_sort.html">mcreckit.model.pareto_sort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.ranking_utils.html">mcreckit.model.ranking_utils</a></li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Data and sampling</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.html">mcreckit.data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.cold_views.html">mcreckit.data.cold_views</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.utils.html">mcreckit.data.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.html">mcreckit.sampler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.evaluator.html">mcreckit.evaluator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.cold_prediction.html">mcreckit.cold_prediction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.criterion_metrics.html">mcreckit.criterion_metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.divergence.html">mcreckit.divergence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.final_ranking.html">mcreckit.final_ranking</a></li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Logging, checkpoints and utilities</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.html">mcreckit.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.argument_list.html">mcreckit.utils.argument_list</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.checkpoint.html">mcreckit.utils.checkpoint</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.checkpoint_io.html">mcreckit.utils.checkpoint_io</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.enum_type.html">mcreckit.utils.enum_type</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.logger.html">mcreckit.utils.logger</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.metric_aggregation.html">mcreckit.utils.metric_aggregation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.run_status.html">mcreckit.utils.run_status</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.utils.html">mcreckit.utils.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.validation.html">mcreckit.utils.validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.utils.workflow_tools.html">mcreckit.utils.workflow_tools</a></li>
 </ul>
 </div>
 </section>
 </section>
-<section id="indices-and-tables">
-<h1>Indices and tables<a class="headerlink" href="#indices-and-tables" title="Permalink to this heading">¶</a></h1>
-<ul class="simple">
-<li><p><a class="reference internal" href="genindex.html"><span class="std std-ref">Index</span></a></p></li>
-<li><p><a class="reference internal" href="py-modindex.html"><span class="std std-ref">Module Index</span></a></p></li>
-<li><p><a class="reference internal" href="search.html"><span class="std std-ref">Search Page</span></a></p></li>
-</ul>
-</section>
-
-
-           </div>
-          </div>
-          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="mcreckit/modules.html" class="btn btn-neutral float-right" title="MCRecKit" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+</article>
+    <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api/run_config.html" class="btn btn-neutral float-right" title="run_config" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024, Yong Zheng.</p>
+    <p>&#169; Copyright 2024 Yong Zheng.</p>
   </div>
 
-  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
-    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
-    provided by <a href="https://readthedocs.org">Read the Docs</a>.
    
 
 </footer>
-        </div>
-      </div>
-    </section>
-  </div>
-  <script>
-      jQuery(function () {
-          SphinxRtdTheme.Navigation.enable(true);
-      });
-  </script> 
-
+  </main>
+</div>
 </body>
 </html>

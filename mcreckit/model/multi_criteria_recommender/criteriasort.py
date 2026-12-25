@@ -1,40 +1,51 @@
+"""Rank eligible items using predicted criterion ratings."""
+
 # @Time : 2022/02/21
 # @Author : David Wang
 
 import copy
+
 import torch
+from mcreckit.cold_prediction import _candidate_rows, rating_adapter, protocol_clamp
 
 from mcreckit.model.abstract_recommender import MultiCriteriaRecommender
+from mcreckit.model.ranking_utils import valid_candidate_mask
+from mcreckit.model.pareto_sort import FastNonDominatedSort, PreferenceOrderRanking
 from mcreckit.utils import get_model
 from recbole.utils import init_seed
 
 
 class CriteriaSort(MultiCriteriaRecommender):
-    """
-        This model combine two stages:
-        1). predicting multi-criteria ratings
-        2). ranking items from predicted multi-criteria ratings by using multi-criteria rankings (e.g., Pareto ranking)
+    """Rank eligible items per user using a configured multi-criteria sorter.
 
-        reference (using major sorting only):
-        Zheng, Yong, and David Wang. "Multi-criteria ranking: Next generation of multi-criteria recommendation framework." IEEE Access 10 (2022): 90715-90725.
+    The evaluator supplies user history. Padding and excluded items are removed before sorting.
+    Zheng and Wang describe primary ranking, relaxed Pareto ranking and subsorting
+    (arXiv:2306.11233).
 
-        reference (using relaxed sorting):
-        Zheng, Yong, and David Xuejun Wang. "Multi-Criteria Ranking by Using Relaxed Pareto Ranking Methods." Adjunct Proceedings of ACM UMAP. 2023.
+    Args:
+        config (MCConfig or dict): Criterion predictor, sorting_algorithm, optional sub_sort and
+            any required overall_model.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
 
-        reference (using subsorting)
-        Zheng, Yong, and David Xuejun Wang. "Hybrid Multi-Criteria Preference Ranking by Subsorting." arXiv preprint arXiv:2306.11233 (2023).
+    Returns:
+        CriteriaSort: Initialized model using the dataset field and ID mappings.
+
+    Raises:
+        ValueError: OverallRatingRanking lacks an overall model.
     """
 
     def __init__(self, config, dataset):
+        """Initialize CriteriaSort with the arguments documented on the class."""
         super(CriteriaSort, self).__init__(config, dataset)
 
         # get criteria model for criteria rating prediction
         self.criteria_model_name = config['criteria_model']['model']
-        if config['sub_sort'] == 'OverallRatingRanking':
+        if (config['sub_sort'] == 'OverallRatingRanking'
+                or config['sorting_algorithm'] == 'OverallRatingRanking'):
             if config['overall_model']:
                 self.overall_model_name = config['overall_model']['model']
             else:
-                raise ValueError("'overall_model' is missing from config file")
+                raise ValueError("CriteriaSort OverallRatingRanking requires overall_model in config")
         else:
             self.overall_model_name = None
 
@@ -55,25 +66,91 @@ class CriteriaSort(MultiCriteriaRecommender):
         else:
             self.overall_model = None
 
+    @rating_adapter('composite')
     def predict(self, interaction):
 
         # get criteria rating prediction
-        criteria_ratings = self.criteria_model.predict(interaction)
+        """Score valid candidates and scatter the results back to interaction order.
 
-        # clamp predicted rating value between [min, max] and round to closed integer rating
-        criteria_ratings = torch.clamp(criteria_ratings, min=self.min_rating_value, max=self.max_rating_value)
+        Args:
+            interaction (Interaction): Aligned user and item rows with any required rating fields on
+                the model device.
+
+        Returns:
+            torch.Tensor: One score per row on the model device. Zero marks excluded positions until
+                the evaluator masks them.
+
+        Raises:
+            NotImplementedError: The criterion model cannot produce raw scores.
+        """
+        predict_raw = getattr(self.criteria_model, 'predict_raw', None)
+        if predict_raw is None:
+            raise NotImplementedError('CriteriaSort requires predict_raw for unclipped criterion ranking')
+        criteria_ratings = predict_raw(interaction)
 
         # get overall rating is needed
         if self.overall_model is not None:
             # add predicted criteria rating to interaction data for overall rating prediction
-            interaction.interaction[self.overall_model.criteria_vector_name] = criteria_ratings
+            # This optional branch predicts a bounded rating, not the Pareto
+            # criterion vector; retain its original inputs and final clipping.
+            interaction.interaction[self.overall_model.criteria_vector_name] = self.clamp(criteria_ratings)
             overall_ratings = self.overall_model.predict(interaction)
-            overall_ratings = torch.clamp(overall_ratings, min=self.min_rating_value, max=self.max_rating_value)
+            overall_ratings = protocol_clamp(overall_ratings, self.min_rating_value, self.max_rating_value)
         else:
             overall_ratings = None
 
-        # sort criteria ratings
-        sort_score = self.sorting_algorithm.sort(interaction, criteria_ratings, overall_ratings)
-        sort_score = self.min_max_scale(sort_score).to(self.device)
+        return self._rank_candidates(interaction, criteria_ratings, overall_ratings)
 
-        return sort_score
+    def _candidate_mask(self, interaction):
+        """Exclude padding and the active evaluator history by user ID."""
+        sorter = self.sorting_algorithm
+        user = getattr(self, 'USER_ID', getattr(sorter, 'USER_ID', 'user_id'))
+        item = getattr(self, 'ITEM_ID', getattr(sorter, 'ITEM_ID', 'item_id'))
+        return valid_candidate_mask(interaction, user, item, getattr(sorter, 'candidate_history', None))
+
+    def _rank_candidates(self, interaction, criteria, overall):
+        # Keep the original pointwise prediction batch. Only the evaluator's
+        # candidates may participate in comparisons or extrema, including ties.
+        """Score eligible rows and scatter them into the original batch layout."""
+        valid = self._candidate_mask(interaction)
+        indices = valid.nonzero(as_tuple=True)[0]
+        if not len(indices):
+            return criteria.new_zeros(len(interaction), device=self.device)
+
+        sorter = self.sorting_algorithm
+        secondary = getattr(sorter, 'sub_sort_algorithm', None)
+        user = getattr(self, 'USER_ID', getattr(sorter, 'USER_ID', 'user_id'))
+        users = interaction[user][indices]
+        # Pairwise CPU sorters expect contiguous rows for each user.
+        indices = indices[torch.argsort(users, stable=True)]
+        groups = (indices,)
+        if isinstance(sorter, PreferenceOrderRanking) or isinstance(secondary, PreferenceOrderRanking):
+            # This sorter needs a rectangular item grid. Histories can differ
+            # even for users with the same number of remaining candidates.
+            counts = users.unique(return_counts=True)[1]
+            groups = indices.split(counts.tolist())
+
+        parts = []
+        for rows in groups:
+            ratings = criteria[rows.to(criteria.device)]
+            values = overall[rows.to(overall.device)] if overall is not None else None
+            scores = sorter.sort(interaction[rows], ratings, values)
+            if isinstance(sorter, FastNonDominatedSort):
+                # Undo the sorter's batch divisor. With no secondary sort the
+                # numerator is an integer. Replay the original division and
+                # multiplication to preserve its rounding in weighted hybrids.
+                scores = scores * len(rows)
+                if secondary is None:
+                    scores = scores.round() / len(interaction) * len(interaction)
+                scores = scores / 65536
+            parts.append(scores)
+
+        scores = torch.cat(parts)
+        if not isinstance(sorter, FastNonDominatedSort):
+            with _candidate_rows(indices):
+                scores = self.min_max_scale(scores)
+        # Zero is only a layout placeholder. Hybrid scaling selects the same
+        # mask before computing extrema; the evaluator excludes these slots.
+        result = scores.new_zeros(len(interaction), device=self.device)
+        result[indices.to(self.device)] = scores.to(self.device)
+        return result

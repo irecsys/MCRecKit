@@ -1,8 +1,12 @@
-from mcreckit.model.multi_criteria_recommender.combrp import CombRP
-from mcreckit.model.multi_criteria_recommender.overallrp import OverallRP
-from mcreckit.model.multi_criteria_recommender.combrp import CombRP
-from mcreckit.model.multi_criteria_recommender.moneumf import MONeuMF
-from mcreckit.model.multi_criteria_recommender.hybridrp import HybridRP
-from mcreckit.model.multi_criteria_recommender.criteriasort import CriteriaSort
-from mcreckit.model.multi_criteria_recommender.mctf import MCTF
-from mcreckit.model.multi_criteria_recommender.omomany import OMOMany
+"""Provide rating, sorting and hybrid recommenders for multi-criteria feedback."""
+
+from .overallrp import OverallRP
+from .criteriarp import CriteriaRP
+from .combrp import CombRP
+from .jointrp import JointRP
+from .moneumf import MONeuMF
+from .hybridrp import HybridRP
+from .criteriasort import CriteriaSort
+from .mctf import MCTF
+from .omomany import OMOMany
+__all__ = ['OverallRP', 'CriteriaRP', 'CombRP', 'JointRP', 'MONeuMF', 'HybridRP', 'CriteriaSort', 'MCTF', 'OMOMany']

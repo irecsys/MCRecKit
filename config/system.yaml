@@ -1,0 +1,35 @@
+# Select random seeds, execution resources and output options.
+# Set the random seed. Use an integer from 0 through 4294967295 for NumPy and leave room for
+# split retries. Default here is 2024.
+seed: 2024
+# Require reproducible seeding. Only true is supported. Device kernels can still give
+# different results. Default here is true.
+reproducibility: true
+# Set execution limits in a mapping with cv_parallel, num_processes and torch_threads.
+# Default here is the mapping below.
+runtime:
+  # Choose true for concurrent CV folds or false for sequential folds. The command-line
+  # --serial option takes precedence. Default here is true.
+  cv_parallel: true
+  # Limit the concurrent CV workers to a positive integer. Each worker needs its own
+  # resources. Use one or --serial when memory is tight. Default here is 4.
+  num_processes: 4
+  # Set the PyTorch CPU thread count per process. Only the integer 4 is accepted.
+  # Default here is 4.
+  torch_threads: 4
+# Select a CUDA device by its nonnegative zero-based ordinal, for example 0 for the first
+# GPU. Ignored for CPU execution. Default here is 0.
+gpu_id: 0
+# Use CUDA when available; otherwise fall back to the CPU with a notice. Choose true to
+# request CUDA or false for CPU only. Default here is true.
+use_gpu: true
+# Choose true for batch progress bars or false for concise output. Default here is false.
+show_progress: false
+# Choose true to print epoch losses or false to omit that output. Default here is false.
+print_loss: false
+# Choose true to save eligible checkpoints or false to keep prediction states in memory.
+# Composite parent restoration is unsupported. Default here is false.
+save_pth: false
+# Choose true to write TensorBoard events or false to disable them. Parallel CV turns event
+# logging off. Default here is false.
+use_tensorboard: false

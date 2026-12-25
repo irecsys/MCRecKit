@@ -1,0 +1,26 @@
+# Run CriteriaSort_Relaxed on opentable with five outer folds.
+# Identify the run format. Only MCRecKit.config.v2 selects this loader.
+# Default here is "MCRecKit.config.v2".
+schema: MCRecKit.config.v2
+# Locate the shared documents and models directory. Use a directory path, relative to this
+# file for portability. Default here is "..".
+config_root: ..
+# Select itm for app, data and ease ratings, opentable for restaurants or yahoo13 for movies.
+# Use the name of a bundled data schema. Default here is "opentable".
+dataset: opentable
+# Select a recipe. CombRP_Ind_NeuMF fits one predictor per field, CombRP_MONeuMF shares the
+# network, CriteriaSort ranks fields, HybridRP blends scores, MCTF factorizes the rating
+# tensor and OMOMany uses neighbors. Default here is "CriteriaSort".
+model: CriteriaSort
+# Use topn for ranked recommendations. This recipe rejects rating_prediction.
+# Default here is "topn".
+task: topn
+# Replace values after dataset adjustments. Map distinct dotted paths to typed values without
+# overlapping parent and child keys. Default here is the mapping below.
+overrides:
+  # Override the root ranking rule. EpsilonDominance compares scaled ratings. The full list
+  # of 16 choices is in docs/RANKING.md#sorting-options. Default here is "EpsilonDominance".
+  model.sorting_algorithm: EpsilonDominance
+  # Scale each criterion by one plus epsilon in EpsilonDominance. Use a finite number at
+  # least zero. Larger values relax the comparison for positive ratings. Default here is 0.1.
+  model.epsilon: 0.1

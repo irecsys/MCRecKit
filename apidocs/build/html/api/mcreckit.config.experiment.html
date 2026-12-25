@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mcreckit.config.experiment — MCRecKit 2.0.0</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
+    .shell{max-width:1480px;display:grid;grid-template-columns:19rem minmax(0,1fr);margin:auto}
+    aside{position:sticky;top:0;overflow:auto;height:100vh;background:#273444;color:#eef6ff}
+    .brand{display:block;text-align:center;background:#226d9d;color:white;font-weight:700;padding:1.4rem}
+    aside p{font-weight:700;color:#87cef3;margin:1.4em 1rem .4rem}
+    aside ul{list-style:none;margin:0;padding:0}
+    aside a{overflow-wrap:anywhere;display:block;padding:.4rem 1rem;color:#e6eff6;font-size:.9rem}
+    aside li.current>a{background:white;color:#1e425f;font-weight:600}
+    aside a:hover{background:#14587c;color:white}
+    main{padding:2.1rem clamp(1rem,4vw,4.2rem);background:white;min-width:0;overflow-wrap:anywhere}
+    a{color:#13618d;text-decoration:none} a:hover{text-decoration:underline}
+    h1,h2,h3,h4{font-family:Georgia,serif;line-height:1.3;color:#153f58}
+    h1{font-size:1.9rem} h2{margin-top:1.6em}
+    .headerlink{opacity:0;margin-left:.3em} :hover>.headerlink,.headerlink:focus{opacity:1}
+    code,pre,.sig{font:90%/1.5 ui-monospace,monospace}
+    code{color:#8b3a24} pre{background:#f1f5f8;padding:1rem;overflow:auto;border-radius:.35em}
+    dt.sig{background:#e9f4fb;border-top:3px solid #5a9bc4;padding:.6rem;color:#143955}
+    dl,dd{margin:1em 0} dd{margin-left:1.2rem} .field-list dt{font-weight:600}
+    table{border-collapse:collapse} th,td{border:1px solid #dae2e7;padding:.4em .6em}
+    .wy-breadcrumbs,.wy-breadcrumbs li{display:inline;padding:0;margin-right:.4rem}
+    .icon-home::before{content:"API home /"}
+    .wy-breadcrumbs li{font-size:.9rem} .wy-breadcrumbs-aside{display:none!important}
+    hr{border:0;border-top:1px solid #cfdce5;margin:1.5em 0}
+    footer{font-size:.9rem;margin-top:3em;color:#506477}
+    .rst-footer-buttons{display:flex;justify-content:space-between}
+    .btn{background:#e9f4fb;padding:.4rem .8rem}
+    footer [role=contentinfo]{margin-top:1em}
+    @media(max-width:820px){.shell{display:block}aside{position:static;height:auto;max-height:13rem}dd{margin-left:.4rem}}
+    @media print{aside,.rst-footer-buttons,.headerlink{display:none}.shell{display:block}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside aria-label="Module navigation">
+    <a class="brand" href="../index.html">MCRecKit 2.0.0</a>
+    <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="run_config.html">run_config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.html">mcreckit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.html">mcreckit.config</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.cold_start.html">mcreckit.config.cold_start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.configurator.html">mcreckit.config.configurator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.cv.html">mcreckit.config.cv</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">mcreckit.config.experiment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.fields.html">mcreckit.config.fields</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.missing.html">mcreckit.config.missing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.config.v2.html">mcreckit.config.v2</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Prediction and ranking</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.html">mcreckit.model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.criteriasort.html">mcreckit.model.multi_criteria_recommender.criteriasort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.hybridrp.html">mcreckit.model.multi_criteria_recommender.hybridrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.jointrp.html">mcreckit.model.multi_criteria_recommender.jointrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.mctf.html">mcreckit.model.multi_criteria_recommender.mctf</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.moneumf.html">mcreckit.model.multi_criteria_recommender.moneumf</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.omomany.html">mcreckit.model.multi_criteria_recommender.omomany</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.overallrp.html">mcreckit.model.multi_criteria_recommender.overallrp</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.pareto_sort.html">mcreckit.model.pareto_sort</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.ranking_utils.html">mcreckit.model.ranking_utils</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data and sampling</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.html">mcreckit.data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.cold_views.html">mcreckit.data.cold_views</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.utils.html">mcreckit.data.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.html">mcreckit.sampler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.evaluator.html">mcreckit.evaluator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.cold_prediction.html">mcreckit.cold_prediction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.criterion_metrics.html">mcreckit.criterion_metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.divergence.html">mcreckit.divergence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.final_ranking.html">mcreckit.final_ranking</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Logging, checkpoints and utilities</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.html">mcreckit.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.argument_list.html">mcreckit.utils.argument_list</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.checkpoint.html">mcreckit.utils.checkpoint</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.checkpoint_io.html">mcreckit.utils.checkpoint_io</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.enum_type.html">mcreckit.utils.enum_type</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.logger.html">mcreckit.utils.logger</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.metric_aggregation.html">mcreckit.utils.metric_aggregation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.run_status.html">mcreckit.utils.run_status</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.utils.html">mcreckit.utils.utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.validation.html">mcreckit.utils.validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.utils.workflow_tools.html">mcreckit.utils.workflow_tools</a></li>
+</ul>
+
+  </aside>
+  <main>
+    <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">mcreckit.config.experiment</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+    <article><section id="module-mcreckit.config.experiment">
+<span id="mcreckit-config-experiment"></span><h1>mcreckit.config.experiment<a class="headerlink" href="#module-mcreckit.config.experiment" title="Link to this heading"></a></h1>
+<p>Read global execution settings and derive training and validation policies.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.system_policy">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">system_policy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.system_policy" title="Link to this definition"></a></dt>
+<dd><p>Read the global system settings from system.yaml.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Parsed execution defaults.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>OSError</strong> – The settings file cannot be read.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.train_policy">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">train_policy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.train_policy" title="Link to this definition"></a></dt>
+<dd><p>Read the training settings from train.yaml.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Gradient schedule and dataset batch sizes.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>OSError</strong> – The settings file cannot be read.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.gradient_training_policy">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">gradient_training_policy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">document</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.gradient_training_policy" title="Link to this definition"></a></dt>
+<dd><p>Validate and copy the global gradient policy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>document</strong> (<em>dict</em><em> or </em><em>None</em>) – Parsed policy document. When omitted, use the corresponding
+global file. Default is None.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Validated gradient settings.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – The schedule or early-stopping fields violate the training policy.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.formal_torch_threads">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">formal_torch_threads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">document</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.formal_torch_threads" title="Link to this definition"></a></dt>
+<dd><p>Resolve the fixed PyTorch thread count.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>policy</strong> (<em>dict</em><em> or </em><em>None</em>) – Execution settings to check against the fixed four-thread policy.
+Default is None.</p></li>
+<li><p><strong>document</strong> (<em>dict</em><em> or </em><em>None</em>) – Parsed policy document. When omitted, use the corresponding
+global file. Default is None.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Number of intra-operation threads.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – The count is invalid or conflicts with the supplied policy.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.formal_reproducibility">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">formal_reproducibility</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">document</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.formal_reproducibility" title="Link to this definition"></a></dt>
+<dd><p>Check that reproducibility is enabled globally and for this run.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em><em> or </em><em>None</em>) – Resolved field names, model options and execution
+settings. Default is None.</p></li>
+<li><p><strong>document</strong> (<em>dict</em><em> or </em><em>None</em>) – Parsed policy document. When omitted, use the corresponding
+global file. Default is None.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True after validation.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – Either settings source disables reproducibility.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.gradient_schedule_defaults">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">gradient_schedule_defaults</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">document</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">algorithm</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.gradient_schedule_defaults" title="Link to this definition"></a></dt>
+<dd><p>Select the shared training schedule for a model and dataset.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>document</strong> (<em>dict</em>) – Parsed policy document. When omitted, use the corresponding global
+file.</p></li>
+<li><p><strong>algorithm</strong> (<em>str</em>) – Selected model or recipe name.</p></li>
+<li><p><strong>dataset</strong> (<em>str</em>) – Dataset key, itm, opentable or yahoo13.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Shared gradient settings, or an empty mapping for OMOMany.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>ValueError</strong> – The document or batch-size map is invalid.</p></li>
+<li><p><strong>KeyError</strong> – No batch size exists for the dataset.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.root_validation_fields">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">root_validation_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rule</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.root_validation_fields" title="Link to this definition"></a></dt>
+<dd><p>Translate a metric and optimization direction to native validation fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>rule</strong> (<em>dict</em>) – Mapping with metric and direction. Use maximize for larger-is-better and
+minimize for error metrics.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Metric name and a boolean indicating whether larger values win.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – The metric, cutoff or direction is invalid or contradictory.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mcreckit.config.experiment.apply_root_validation">
+<span class="sig-prename descclassname"><span class="pre">mcreckit.config.experiment.</span></span><span class="sig-name descname"><span class="pre">apply_root_validation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.experiment.apply_root_validation" title="Link to this definition"></a></dt>
+<dd><p>Check the derived validation direction and bind the root metric in place.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p></li>
+<li><p><strong>rule</strong> (<em>dict</em>) – Mapping with metric and direction. Use maximize for larger-is-better and
+minimize for error metrics.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – The requested selection rule conflicts with the derived direction.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</article>
+    <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="mcreckit.config.cv.html" class="btn btn-neutral float-left" title="mcreckit.config.cv" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="mcreckit.config.fields.html" class="btn btn-neutral float-right" title="mcreckit.config.fields" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024 Yong Zheng.</p>
+  </div>
+
+   
+
+</footer>
+  </main>
+</div>
+</body>
+</html>

@@ -1,3 +1,5 @@
+"""Group configuration names for human-readable logs."""
+
 # @Time   : 2024/11/15
 # @Author : Yong Zheng
 
@@ -31,7 +33,8 @@ training_arguments = [
 
 evaluation_arguments = [
     'eval_args', 'repeatable', 'eval_type',
-    'metrics', 'topk', 'valid_metric', 'valid_metric_bigger',
+    'cv_protocol', 'cv_valid_ratio',
+    'metrics', 'topk', 'valid_metric', 'valid_metric_bigger', 'valid_prediction',
     'eval_batch_size',
     'metric_decimal_place','eval_neg_sample_args',
 ]

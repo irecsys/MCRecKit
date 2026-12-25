@@ -1,60 +1,24 @@
-# Configuration file for the Sphinx documentation builder.
-#
-# For the full list of built-in configuration values, see the documentation:
-# https://www.sphinx-doc.org/en/master/usage/configuration.html
-
-# -- Path setup --------------------------------------------------------------
-
-# If extensions (or modules to document with autodoc) are in another directory,
-# add these directories to sys.path here. If the directory is relative to the
-# documentation root, use os.path.abspath to make it absolute, like shown here.
-#
-import sphinx_rtd_theme
-import os
+"""Sphinx configuration for the editable source distribution."""
+from pathlib import Path
 import sys
 
-sys.path.insert(0, os.path.abspath("../../MCRecKit"))
-
-# -- Project information -----------------------------------------------------
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 project = 'MCRecKit'
-copyright = '2024, Yong Zheng'
-author = 'Yong Zheng'
-release = '1.0.0'
-
-# -- General configuration ---------------------------------------------------
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
-
-# extensions = []
-extensions = [
-    "sphinx.ext.autodoc",
-    "sphinx.ext.napoleon",
-    "sphinx.ext.viewcode",
-    "sphinx_copybutton",
-    "myst_parser"
-]
-
-myst_enable_extensions = [
-    "linkify",
-    "dollarmath",
-    "colon_fence",
-    "html_admonition",
-    "html_image"       
-]
-
-autodoc_mock_imports = ["pandas", "pyecharts"]
-
+author = 'Yong Zheng, David Xuejun Wang and Qin Ruan'
+copyright = "2024 Yong Zheng"
+html_permalinks_icon = "#"
+release = version = '2.0.0'
+language = 'en'
+extensions = ['sphinx.ext.autodoc', 'sphinx.ext.napoleon']
+autodoc_member_order = 'bysource'
+autodoc_typehints = 'description'
+autodoc_inherit_docstrings = False
+html_theme = 'sphinx_rtd_theme'
 templates_path = ['_templates']
-language = "en"
-exclude_patterns = []
-
-
-
-# -- Options for HTML output -------------------------------------------------
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
-
-# html_theme = 'alabaster'
-html_theme = "sphinx_rtd_theme"
-html_theme_path = [sphinx_rtd_theme.get_html_theme_path()]
-html_static_path = ['_static']
+html_title = f'{project} {release}'
+html_copy_source = False
+html_show_sourcelink = False
+html_show_sphinx = False
+html_use_index = False
+html_domain_indices = False
+html_theme_options = {'navigation_depth': 2, 'collapse_navigation': True}

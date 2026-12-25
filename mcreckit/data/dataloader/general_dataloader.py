@@ -1,3 +1,5 @@
+"""Map explicitly labeled feedback to candidate histories and positive items."""
+
 # @Time : 2024/10/24
 # @Author : David Wang, Yong Zheng, Qin Ruan
 
@@ -7,10 +9,23 @@ from recbole.data import FullSortEvalDataLoader, Interaction
 
 
 class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
-    """EvalDataLoader for ranking evaluations in MCRS
+    """Build user histories and positive item lists from labeled interactions.
+
+    Args:
+        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        dataset (Dataset): Initialized interaction dataset with shared ID mappings.
+        sampler (Sampler): Evaluation sampler containing user histories.
+        shuffle (bool): Request shuffling from the parent loader. Default is False.
+
+    Raises:
+        ValueError: A nonempty split has no evaluable users under the current policy.
     """
+
+
     def __init__(self, config, dataset, sampler, shuffle=False):
 
+        """Initialize LabeledRankingEvalDataLoader with the arguments documented on the class."""
+        self.cold_strategy = getattr(dataset, '_cold_evaluation_strategy', config.get('cold_start_strategy', 'warm_only'))
         super().__init__(config, dataset, sampler, shuffle=shuffle)
         self.label_field = config['RATING_FIELD']
         self.threshold = config['threshold'][self.label_field]
@@ -29,10 +44,10 @@ class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
             positive_item = set()
             negative_item = set()
 
-            # DW: for each user, get used item in sampler: used item in both training and valid dataset
+            # for each user, get used item in sampler: used item in both training and valid dataset
             uid2used_item = sampler.used_ids
 
-            # DW: iterate each pair of user id and item id in the dataset
+            # iterate each pair of user id and item id in the dataset
             for uid, iid, rating in zip(dataset.inter_feat[self.uid_field].numpy(),
                                         dataset.inter_feat[self.iid_field].numpy(),
                                         dataset.inter_feat[self.label_field].numpy()):
@@ -44,8 +59,8 @@ class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
                     self.uid_list.append(uid)
                     positive_item = set()
                     negative_item = set()
-                # only add item id with positive rating
-                if rating > self.threshold:
+                # Treat rating >= threshold as positive to match dataset threshold semantics.
+                if rating >= self.threshold:
                     positive_item.add(iid)  # add item id from valid/testing data set
                 else:
                     negative_item.add(iid)
@@ -57,20 +72,25 @@ class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
             uid_remove = []
             for uid in self.uid_list:
                 if self.uid2positive_item[uid] is None or self.uid2history_item[uid] is None or \
-                        len(self.uid2positive_item[uid]) == 0 or len(self.uid2history_item[uid]) == 0:
+                        len(self.uid2positive_item[uid]) == 0 or (
+                        self.cold_strategy != 'mean_fallback' and len(self.uid2history_item[uid]) == 0):
                     uid_remove.append(uid)
             self.uid_list = list(set(self.uid_list) - set(uid_remove))
+
+            # An empty placeholder split is allowed, but never change the meaning of a nonempty split.
+            inter_num = dataset.inter_num if hasattr(dataset, 'inter_num') else len(dataset.inter_feat)
+            if len(self.uid_list) == 0 and inter_num > 0:
+                users = len(set(dataset.inter_feat[self.uid_field].numpy().tolist()))
+                raise ValueError(
+                    f'labeled split has no evaluable users with threshold positives and training history; '
+                    f'interactions={inter_num}, users={users}, removed_users={len(uid_remove)}, '
+                    f'rating_field={self.label_field}, threshold={self.threshold}; '
+                    f'refusing all-positive fallback')
 
             self.uid_list = torch.tensor(self.uid_list, dtype=torch.int64)
             self.user_df = dataset.join(Interaction({self.uid_field: self.uid_list}))
 
     def _remove_negative_item(self, uid, negative_item):
-        """Remove negative items (rating < threshold) for uid in evaluation set from  self.uid2history_item
-        Args:
-            uid: user id
-            negative_item: item id that uid rating < threshold
-        Returns:
-            None
-        """
+        """Remove below-threshold items from the exclusion history."""
         if not self.uid2history_item[uid] is None and len(negative_item) > 0:
             self.uid2history_item[uid] = torch.tensor(list(set(self.uid2history_item[uid].numpy()) - negative_item))
