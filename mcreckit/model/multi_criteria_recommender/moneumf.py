@@ -12,8 +12,10 @@ from mcreckit.model.multi_criteria_recommender.jointrp import JointRP
 class MONeuMF(JointRP):
     """Combine matrix factorization and neural features for multiple rating heads.
 
-    Enable mf_train, mlp_train or both. Each active branch contributes features to every output
-    head. Supply one criterion weight per target field.
+    Zheng and Wang (2022) call the model of Nassar et al. (2020) MONeuMF.
+
+    Enable mf_train, mlp_train or both. Each active branch contributes features to every
+    output head. Supply one criterion weight per target field.
 
     Args:
         config (MCConfig): Output fields, branch flags, embedding widths, network sizes and
@@ -26,6 +28,13 @@ class MONeuMF(JointRP):
     Raises:
         ValueError: Both branches are disabled, criterion weights are misaligned or pretrained
             state is invalid.
+
+    References:
+        - Nassar N., Jafar A., Rahhal Y. (2020). Multi-criteria collaborative filtering
+          recommender by fusing deep neural network and matrix factorization. Journal of
+          Big Data, 7(1).
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
     """
 
     def __init__(self, config, dataset):

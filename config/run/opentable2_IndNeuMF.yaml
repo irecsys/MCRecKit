@@ -1,0 +1,18 @@
+# Run IndNeuMF on opentable2 with five outer folds.
+# Identify the run format. Only MCRecKit.config.v2 selects this loader.
+# Default here is "MCRecKit.config.v2".
+schema: MCRecKit.config.v2
+# Locate the shared documents and models directory. Use a directory path, relative to this
+# file for portability. Default here is "..".
+config_root: ..
+# Choose itm, opentable (first eligible row per pair), opentable2 (last row per pair),
+# yahoo13 or a custom dataset registered in data.yaml.
+# Default here is "opentable2".
+dataset: opentable2
+# Choose CombRP_Ind_AE or CombRP_Ind_NeuMF for independent predictions. CombRP_MONeuMF shares the
+# network, CriteriaSort ranks fields, HybridRP blends scores, MCTF factorizes the rating
+# tensor and OMOMany uses neighbors. Default here is "CombRP_Ind_NeuMF".
+model: CombRP_Ind_NeuMF
+# Choose topn to rank candidates or rating_prediction to measure errors. IndNeuMF,
+# MONeuMF and MCTF support rating_prediction. Default here is "topn".
+task: topn

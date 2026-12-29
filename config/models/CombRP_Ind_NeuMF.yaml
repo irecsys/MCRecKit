@@ -1,4 +1,5 @@
 # Define the CombRP_Ind_NeuMF recipe and component defaults.
+# Reference: Zheng and Wang (2022), IEEE Access, 10, 90715-90725.
 # Use CombRP for this component. The selected recipe requires this class.
 # Default here is "CombRP".
 model: CombRP
@@ -117,7 +118,7 @@ overall_model:
     # Use a metric present in the rating validation output. Minimize RMSE, MAE or LogLoss, or
     # maximize AUC when applicable. Prefer RMSE for explicit ratings. Default here is "RMSE".
     valid_metric: RMSE
-# Merge partial settings for itm, opentable or yahoo13 into this recipe before applying run
+# Merge settings for any dataset in data.yaml into this recipe before applying run
 # overrides. Default here is the mapping below.
 dataset_overrides:
   # Apply this partial mapping only on itm. Use fields from this same recipe.
@@ -154,6 +155,30 @@ dataset_overrides:
   # Apply this partial mapping only on opentable. Use fields from this same recipe.
   # Default here is the mapping below.
   opentable:
+    # Use a component mapping for CriteriaRP. Train a separate predictor per field.
+    # Default here is the mapping below.
+    criteria_model:
+      # List positive layer widths from input to output. Use a nonempty list. Wider layers
+      # increase the number of parameters. Default here is [128, 64, 32, 16, 8, 4].
+      mlp_hidden_size:
+      - 128
+      - 64
+      - 32
+      - 16
+      - 8
+      - 4
+      # Use a probability from 0 to 1. Zero keeps all activations and one drops them all
+      # during training. Use less than one for a useful signal. Default here is 0.3.
+      dropout_prob: 0.3
+    # Configure the OverallRP component in a mapping. It converts the criterion vector into
+    # an overall rating. Default here is the mapping below.
+    overall_model:
+      # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+      # updates. Reduce it if the loss becomes unstable. Default here is 0.01.
+      learning_rate: 0.01
+  # Apply this partial mapping only on opentable2. Use fields from this same recipe.
+  # Default here is the mapping below.
+  opentable2:
     # Use a component mapping for CriteriaRP. Train a separate predictor per field.
     # Default here is the mapping below.
     criteria_model:

@@ -16,8 +16,29 @@ protocol:
     # (legacy) uses the outer fold in the validation slot. Prefer inner_valid for model
     # selection. Default here is "inner_valid".
     protocol: inner_valid
-    # Reserve this fraction of outer training observations for inner validation. Use a finite
-    # number strictly between zero and one. Default here is 0.1.
+    # Choose validation rows for CV with inner_valid. Default: ratio. Override
+    # this key under split in a run file. Here n is the user's outer training
+    # row count before sampling. A positive meets the overall rating threshold.
+    # ratio: draw floor(n * valid_ratio) random rows. Top-N uses the positives.
+    # At the default fraction of 0.1, users with fewer than 10 rows contribute none.
+    # positive_loo: for n >= 2, draw one positive if available for both tasks.
+    # rating_loo: for n >= 2, draw one rating. Top-N uses it only if positive.
+    # positive_plus_rating: try positive_loo first. If the original n >= 3,
+    # also draw one remaining rating of any score. Only the first draw counts
+    # for Top-N. Rating and criterion validation use the union of both draws,
+    # so this sample still favors high scores.
+    valid_strategy: ratio
+    # Omit loo_cold_policy for ratio. For positive_loo, keep (default) accepts
+    # the draw even if the item disappears from training. With redraw, try another
+    # row or skip the draw to keep each item in training. Both rating_loo and
+    # positive_plus_rating require explicit redraw. For either, change the strategy
+    # above and uncomment the next line.
+    # loo_cold_policy: redraw
+    # Optional CV seed. Use an integer from 0 to 4294967293 to fix the partition
+    # independently of training. Omit by default to keep the original random streams.
+    # seed: 314159
+    # Set the fraction used only by ratio. Use a number strictly between zero
+    # and one. Default: 0.1. See docs/VALIDATION.md for examples and limitations.
     valid_ratio: 0.1
     # Use user to split within users or null or the string none to partition across all rows.
     # User grouping is recommended for personalization. Default here is "user".
@@ -76,7 +97,7 @@ tasks:
     # training means on supported cold rows. Selection stays warm. Do not combine
     # mean_fallback with fill_overall. Default here is "warm_only".
     cold_start_strategy: warm_only
-    # Merge partial settings for itm, opentable or yahoo13 into this recipe before applying
+    # Merge settings for any dataset in data.yaml into this recipe before applying
     # run overrides. Default here is the mapping below.
     dataset_overrides:
       # Apply this partial mapping only on yahoo13. Only eval_batch_size can change here.
@@ -121,7 +142,7 @@ tasks:
       # Use minimize for RMSE. A lower error is better. The opposite direction is rejected.
       # Default here is "minimize".
       direction: minimize
-    # Merge partial settings for itm, opentable or yahoo13 into this recipe before applying
+    # Merge settings for any dataset in data.yaml into this recipe before applying
     # run overrides. Default here is the mapping below.
     dataset_overrides:
       # Apply this partial mapping only on yahoo13. Only eval_batch_size can change here.

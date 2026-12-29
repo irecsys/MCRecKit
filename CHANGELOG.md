@@ -1,5 +1,30 @@
 # Change log
 
+## 2.1.0 (12/29/2026)
+
+### Added
+
+- [Inner validation](docs/VALIDATION.md) now supports `positive_loo`, `rating_loo` and `positive_plus_rating` alongside `ratio`. Set `run.split.seed` to fix the folds independently of training. The two strategies that draw arbitrary ratings require `loo_cold_policy: redraw`.
+- [config/eval.yaml](config/eval.yaml) now shows the shared default `valid_strategy: ratio`. Existing splits and cache keys are unchanged. Holdout and legacy CV ignore this inherited default.
+- IndAE fits one autoencoder per criterion and shares one OverallRP network across users. Four top-N examples cover ITM, both OpenTable variants and Yahoo! Movies.
+- [OpenTable (opentable2)](dataset/opentable2/README.md) adds 6,366 ratings and eight run files. It keeps the last row per user and restaurant in source order. The original `opentable` data and defaults are unchanged.
+- `model.po_strategy` selects preference order alone (`k`) or preference order with efficiency refinement (`k_z`, the default).
+- HybridRP accepts `model.component_overrides.<recipe>.<field>` in run overrides to configure each child recipe independently.
+- Run overrides now support `train.interaction_batch_size.<name>` for custom datasets and `train.ae_user_batch_size.<name>` for IndAE.
+
+### Fixed
+
+- Custom datasets work again. Since 2.0.0, the training batch tables rejected names outside the three datasets bundled in 2.0.0. See [Add a dataset](docs/DATASETS.md).
+- PreferenceOrderRanking now uses strict subset dominance, all criterion combinations and successive Pareto fronts. It handles fractional rating differences and gives the same ranks after reordering criteria.
+
+### Documentation
+
+- GlobalDetriment still maximizes the sum of positive leads over all other eligible candidates across criteria, following Zheng and Wang (IEEE SDS 2023), equations 5 and 6. The original Global Detriment of Garza-Fabre et al. (2009) minimizes summed deficits. The two conventions can select different winners. See the [worked example](docs/RANKING.md#globaldetriment-direction).
+
+### Compatibility
+
+- PreferenceOrderRanking results in 2.1.0 cannot be compared directly with results from 2.0.0 or earlier. Rerun comparisons using the same version and strategy, including when using it as a secondary method.
+
 ## 2.0.0 (12/25/2026)
 
 The release keeps the nine public model classes, seven example families and three original datasets from 1.0.0.
@@ -30,15 +55,3 @@ The release keeps the nine public model classes, seven example families and thre
 - MCTF accepts SGD only. Fitting separate criteria runs sequentially. Outer folds can still run in parallel.
 - Old checkpoints and pretrained weights cannot be loaded directly. Direct CUDA kernel calls, graph traversal utilities and standalone device diagnostic scripts are retired.
 - File names, metric semantics and validation rules changed. See [MIGRATION.md](MIGRATION.md) before comparing results.
-
-### Known issues
-
-PreferenceOrderRanking retains the behavior of 1.0.0. It compares leading
-prefixes of the selected criteria, omits the last criterion and requires a
-gap of at least one rating point. Items with scores (1, 1, 1) and (1, 1, 5)
-tie. Moving the last column to the front gives (1, 1, 1) and (5, 1, 1),
-and the second item wins. Ties are frequent and criterion order matters.
-
-Using this method directly or as a secondary sorter emits a warning once
-per process. Prefer FastNonDominatedSort or another method. A future
-release will implement the original preference order definition.

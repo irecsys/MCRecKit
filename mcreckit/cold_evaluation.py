@@ -69,6 +69,8 @@ def selected_bundle(trainer):
                 parameters = {k: v for k, v in parameters.items()
                               if not k.startswith(key + 'general_model.')}
                 parameters[key + 'selected_criteria_weights'] = child.trained_weights
+                if hasattr(child, 'trained_histories'):
+                    parameters[key + 'selected_criteria_histories'] = child.trained_histories
 
         prediction_source = getattr(current, '_cold_checkpoint_prediction', None)
         result[path] = {'class': type(model).__name__,

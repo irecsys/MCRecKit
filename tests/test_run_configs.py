@@ -15,4 +15,4 @@ def test_each_example_loads(dataset, name):
     assert cfg['cold_start_strategy'] == 'warm_only'
     assert cfg['eval_args']['mode'] == 'labeled'
     assert cfg['threshold'] == {'rating': 8 if dataset == 'yahoo13' else 4}
-    assert cfg['train_batch_size'] == {'itm': 256, 'opentable': 512, 'yahoo13': 4096}[dataset]
+    assert cfg['train_batch_size'] == {'itm': 256, 'opentable': 512, 'opentable2': 512, 'yahoo13': 4096}[dataset]

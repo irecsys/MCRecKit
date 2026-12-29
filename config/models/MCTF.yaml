@@ -1,4 +1,5 @@
 # Define the MCTF recipe and component defaults.
+# Reference: Hong and Jung (2021), Expert Systems with Applications, 170, 114537.
 # Use MCTF for this component. The selected recipe requires this class.
 # Default here is "MCTF".
 model: MCTF
@@ -43,7 +44,7 @@ validation:
 # Use null to disable gradient clipping or supply a mapping for PyTorch clip_grad_norm_ with
 # a positive max_norm and optional norm_type. Default here is null.
 clip_grad_norm: null
-# Merge partial settings for itm, opentable or yahoo13 into this recipe before applying run
+# Merge settings for any dataset in data.yaml into this recipe before applying run
 # overrides. Default here is the mapping below.
 dataset_overrides:
   # Apply this partial mapping only on itm. Use fields from this same recipe.
@@ -55,6 +56,12 @@ dataset_overrides:
   # Apply this partial mapping only on opentable. Use fields from this same recipe.
   # Default here is the mapping below.
   opentable:
+    # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
+    # updates. Reduce it if the loss becomes unstable. Default here is 1e-05.
+    learning_rate: 1.0e-05
+  # Apply this partial mapping only on opentable2. Use fields from this same recipe.
+  # Default here is the mapping below.
+  opentable2:
     # Set the optimizer step size. Use a finite positive number. Zero freezes parameter
     # updates. Reduce it if the loss becomes unstable. Default here is 1e-05.
     learning_rate: 1.0e-05

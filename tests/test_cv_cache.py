@@ -1,5 +1,5 @@
 """CV cache identity, row alignment and per-user fold balance."""
-from conftest import case, ROOT
+from conftest import DATASETS, case, ROOT
 import copy
 import json
 import logging
@@ -284,7 +284,7 @@ def test_ungrouped_cv_keeps_existing_kfold_path(dataset_factory, monkeypatch):
     assert not Path('log/split_cache').exists()
 
 
-@pytest.mark.parametrize('folder', ['itm', 'opentable', 'yahoo13'])
+@pytest.mark.parametrize('folder', DATASETS)
 def test_smoke_datasets_rebuild_cache_and_reuse_it_with_balanced_folds(tmp_path, monkeypatch, folder):
     root = ROOT
     config = case('omo',folder, config_dict={

@@ -1,10 +1,20 @@
-# Moving from 1.0.0 to 2.0.0
+# Migrating MCRecKit configurations
+
+## Moving from 2.0.0 to 2.1.0
+
+Rerun any comparison that uses PreferenceOrderRanking, including as a secondary method. Scores from 2.0.0 or earlier are not directly comparable. Omit `model.po_strategy` for the default `k_z` refinement or set it to `k` for order alone. See [Preference order](docs/RANKING.md#preference-order).
+
+Keep `opentable` for existing experiments. To use the cleaned [OpenTable variant](dataset/opentable2/README.md), select the matching `opentable2_*.yaml` run instead. The two variants retain different rows for repeated pairs. Do not combine their results.
+
+To try IndAE, start with `config/run/itm_IndAE.yaml`. The criterion stage batches users. The default `ae_user_batch_size` mapping in `config/train.yaml` sets 32, 64 and 512 users for ITM, both OpenTable variants and Yahoo! Movies, respectively. OverallRP still batches interactions. The autoencoder recipe has its own `reg_weight` setting for linear weights.
+
+## Moving from 1.0.0 to 2.0.0
 
 **Results from the two versions cannot be compared directly.** Refit both sides of a comparison under the same split, cleaning, threshold and evaluation protocol.
 
 ## Choose one V2 file
 
-Use `run_config.py [RUN] [--serial]`. Supply one run file. A space-separated list, several positional paths and the old flat files are rejected. Use the shared files for defaults and the run's `overrides` mapping for typed edits. Replace `itm` with `opentable` or `yahoo13` for the other datasets.
+Use `run_config.py [RUN] [--serial]`. Supply one run file. A space-separated list, several positional paths and the old flat files are rejected. Use the shared files for defaults and the run's `overrides` mapping for typed edits. Replace `itm` with `opentable` or `yahoo13` for the other original datasets, or with `opentable2` for the variant added in 2.1.0. To migrate a custom dataset from 1.0.0, register it in `config/data.yaml` and [set its batches and model options](docs/DATASETS.md).
 
 | Previous input | Current input |
 |---|---|
@@ -27,7 +37,7 @@ Set the device in the run file or through `overrides` before constructing `MCCon
 ## Recheck your protocol
 
 - Replace old thresholds such as `> 0` and `> 3` with an inclusive `threshold` mapping keyed by `rating`. ITM and OpenTable use >= 4. Yahoo! Movies uses >= 8.
-- Use five user-wise folds and `inner_valid`. Ten percent of each outer training partition is used for validation. Fit rows supply warm users and items. For holdout, set `run.split.type` to `holdout` and `run.split.ratios` to `[0.8, 0.1, 0.1]` in overrides. Two-way RS and leave-one-out LS are unsupported for training.
+- Use five user-wise folds and `inner_valid`. By default each user contributes `floor(n * 0.1)` validation rows from their `n` outer training rows. The optional [inner validation strategies](docs/VALIDATION.md) in 2.1.0 leave the outer CV protocol in place. Fit rows supply warm users and items. For holdout, set `run.split.type` to `holdout` and `run.split.ratios` to `[0.8, 0.1, 0.1]` in overrides. Two-way RS and leave-one-out LS are unsupported for training.
 - Use labeled full-candidate ranking. Higher raw scores rank first. Ties use ascending internal item IDs. Select ranking runs by validation Recall@10. Rating components select by minimum RMSE. Rating metrics use range-limited predictions.
 - To evaluate ratings, choose `rating_prediction` with RMSE and MAE. Optional AUC uses only users with both classes. Preserve NaN if no such users exist. Pure ranking recipes reject this task.
 - Serial execution overrides parallel CV. Use `runtime.cv_parallel` and `runtime.num_processes` inside the run file for fold workers. Per-criterion threads are unsupported. Use the measured memory footprint to choose a fold count for concurrent execution.

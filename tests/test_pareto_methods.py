@@ -160,3 +160,18 @@ def test_gd_retains_equation_13_gain_direction_instead_of_prose_detriment():
     # Positive gains: A=(1+2), B=(3+2), C=(2+0). High is good.
     assert sorter.cpu_sort_algorithm(values.numpy()).tolist() == [3,5,2]
     assert sorter.sort(interaction,values,None).tolist() == [3,5,2]
+
+
+def test_global_detriment_rewards_total_leads():
+    """The gain and deficit conventions select A and B, respectively."""
+    from mcreckit.model.pareto_sort import GlobalDetriment
+
+    method = GlobalDetriment(make_config())
+    rows, scores = make_batch([[[5, 1], [3, 3], [2, 2]]])
+    gains = method.sort(rows, scores, None)
+    assert gains.tolist() == [5, 4, 1]
+    assert method.cpu_sort_algorithm(scores.numpy()).tolist() == gains.tolist()
+    deficits = (scores[None, :, :] - scores[:, None, :]).clamp_min(0).sum(dim=(1, 2))
+    assert deficits.tolist() == [3, 2, 5]
+    assert gains.argmax().item() == 0
+    assert deficits.argmin().item() == 1

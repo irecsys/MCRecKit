@@ -15,10 +15,15 @@ from recbole.utils import init_seed
 
 
 class CombRP(MultiCriteriaRecommender):
-    """Feed predictions from a criterion model into an overall rating model.
+    """Predict an overall rating in two stages using the selected recipe.
 
-    The criteria_model supplies field predictions in the order expected by the overall_model.
-    The raw interface changes the final rating stage only.
+    First, ``criteria_model`` predicts the rating for each criterion. Then
+    ``overall_model`` aggregates the predictions in the configured field order. The raw
+    interface changes only the final rating stage.
+
+    The recipe selects the algorithm. IndNeuMF fits each criterion independently. MONeuMF
+    predicts the criteria jointly. IndAE adapts the reconstruction stage of AE-MCCF and
+    uses a single OverallRP network for all users.
 
     Args:
         config (MCConfig or dict): Resolved criteria_model and overall_model settings and rating
@@ -27,6 +32,18 @@ class CombRP(MultiCriteriaRecommender):
 
     Returns:
         CombRP: Initialized model using the dataset field and ID mappings.
+
+    References:
+        - ``CombRP_Ind_NeuMF`` (IndNeuMF). Zheng Y., Wang D. X. (2022). Multi-criteria
+          ranking: Next generation of multi-criteria recommendation framework. IEEE
+          Access, 10, 90715-90725.
+        - ``CombRP_MONeuMF`` (MONeuMF, named by Zheng and Wang in 2022). Nassar N., Jafar
+          A., Rahhal Y. (2020). Multi-criteria collaborative filtering recommender by
+          fusing deep neural network and matrix factorization. Journal of Big Data, 7(1).
+        - ``CombRP_Ind_AE`` (AE-MCCF reconstruction stage). Batmaz Z., Kaleli C. (2019).
+          AE-MCCF: An autoencoder-based multi-criteria recommendation algorithm. Arabian
+          Journal for Science and Engineering, 44, 9235-9247.
+          doi:10.1007/s13369-019-03946-z
     """
 
     def __init__(self, config, dataset):

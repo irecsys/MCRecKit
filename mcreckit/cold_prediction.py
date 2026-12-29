@@ -12,7 +12,7 @@ _ROWS = ContextVar('mcreckit_cold_prediction_rows', default=None)
 # that an arbitrary HybridRP child returns a rating rather than a fused score.
 _SCALAR_RATING_LEAVES = frozenset((
     'recbole.model.general_recommender.neumf.NeuMF',
-
+    'mcreckit.model.general_recommender.ae.AE',
 
 ))
 

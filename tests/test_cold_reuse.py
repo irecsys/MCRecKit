@@ -21,7 +21,7 @@ from test_cold_start_protocols import FitDataset, coverage, four_pairs
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize('name', ['CombRP_Ind_NeuMF',
+@pytest.mark.parametrize('name', ['CombRP_Ind_AE', 'CombRP_Ind_NeuMF',
                                  'CombRP_MONeuMF', 'CriteriaSort', 'mct', 'omo'])
 def test_same_selected_object_restores_full_physical_heldout_without_fit(name, tmp_path, monkeypatch):
     cfg = case(name, config_dict={'use_tensorboard': False,

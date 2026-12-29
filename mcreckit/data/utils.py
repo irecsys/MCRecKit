@@ -10,6 +10,7 @@ from recbole.data import KnowledgeBasedDataLoader, FullSortEvalDataLoader, NegSa
 from recbole.sampler import RepeatableSampler, KGSampler
 from recbole.utils import EvaluatorType, set_color
 
+from mcreckit.data.dataloader.user_rating_dataloader import UserRatingTrainDataLoader
 from mcreckit.data.dataloader.general_dataloader import LabeledRankingEvalDataLoader
 
 
@@ -152,6 +153,26 @@ def data_preparation(config, dataset, split_data, use_criteria_model=False, save
     return train_data, valid_data, test_data
 
 
+def _full_sort_loader(config, dataset, sampler, shuffle=False):
+    """Honor designated validation targets without changing full-sort test labels.
+
+    Args:
+        config (MCConfig or dict): Resolved ranking settings.
+        dataset (Dataset): Validation or test interactions for one fold.
+        sampler (Sampler): Phase-specific user histories.
+        shuffle (bool): Request shuffling. Default is False.
+
+    Returns:
+        FullSortEvalDataLoader: A loader that uses validation targets when present.
+
+    Raises:
+        ValueError: A nonempty validation set has no eligible ranking users.
+    """
+    loader = (LabeledRankingEvalDataLoader if hasattr(dataset, '_topn_validation_items')
+              else FullSortEvalDataLoader)
+    return loader(config, dataset, sampler, shuffle=shuffle)
+
+
 def get_dataloader(config, phase):
     """Select the loader class for a task and execution phase.
 
@@ -160,12 +181,14 @@ def get_dataloader(config, phase):
         phase (str): Training uses train. Other phases select an evaluation loader.
 
     Returns:
-        type or None: Loader class for a recognized combination, otherwise None.
+        callable or None: Loader constructor for a recognized combination, otherwise None.
     """
 
 
     model_type = config['MODEL_TYPE']
     if phase == 'train':
+        if config['model'] == 'AE' or (config['model'] == 'CriteriaRP' and config.get('GENERAL_MODEL') == 'AE'):
+            return UserRatingTrainDataLoader
         if model_type != MCModelType.KNOWLEDGE:
             return TrainDataLoader
         else:
@@ -179,6 +202,6 @@ def get_dataloader(config, phase):
 
             return NegSampleEvalDataLoader
         elif eval_strategy == 'full':
-
-
+            if config['eval_args'].get('split', {}).get('valid_strategy', 'ratio') != 'ratio':
+                return _full_sort_loader
             return FullSortEvalDataLoader

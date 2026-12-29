@@ -12,8 +12,10 @@ import os
 import hashlib
 import json
 import tempfile
-from mcreckit.config.cv import uses_inner_validation, validate_cv_protocol
+from mcreckit.config.cv import LOO_PROTOCOLS, uses_inner_validation, validate_cv_protocol
 from .cleaning import DataCleaningMixin, cleaning_identity
+from .positive_loo import EXTRA_STREAM, validation_roles
+
 
 class MCDataset(DataCleaningMixin, Dataset):
     """Build threshold labels and reproducible partitions for multi-criteria data.
@@ -23,6 +25,7 @@ class MCDataset(DataCleaningMixin, Dataset):
     """
     _CV_CACHE_FORMAT_VERSION = 1
     _CV_MAX_RETRIES = 3
+    _INNER_CACHE_PROTOCOLS = ('userwise-inner-valid-v1', *LOO_PROTOCOLS.values())
 
     def __init__(self, config):
         """Initialize MCDataset with the arguments documented on the class."""
@@ -175,34 +178,80 @@ class MCDataset(DataCleaningMixin, Dataset):
                 'data_cleaning': cleaning_identity(self.config),
             },
         }
+        split = self.config['eval_args']['split']
+        if 'seed' in split:
+            metadata['identity'].update(seed=int(split['seed']), seed_source='run.split.seed')
         if uses_inner_validation(self.config):
             metadata['identity']['inner_validation'] = self._inner_validation_identity(folds)
         return metadata
 
     def _inner_validation_identity(self, folds):
-        """Describe the inner validation fraction and reproducibility settings."""
+        """Bind fold-local seeds and all options that can change a validation draw."""
         validate_cv_protocol(self.config)
-        master_seed = int(self.config.get('seed', 233))
-        return {
-            'protocol': 'userwise-inner-valid-v1',
-            'ratio': float(self.config.get('cv_valid_ratio', 0.10)),
-            'sampling_rule': 'floor(n*ratio)',
-            'seed_source': 'master_seed',
+        split = self.config['eval_args']['split']
+        master_seed = int(split.get('seed', self.config.get('seed', 233)))
+        settings = {
+            'seed_source': 'run.split.seed' if 'seed' in split else 'master_seed',
             'master_seed': master_seed,
             'seed_derivation': '(master_seed + 1000003*(fold_index+1)) % 2**32',
             'fold_index_base': 0,
             'seeds': [(master_seed + 1000003 * (f + 1)) % (2**32) for f in range(folds)],
             'rng': 'numpy.RandomState',
             'user_order': 'ascending_internal_user_id',
-            'row_order': 'outer_train_row_order',
-            'shuffle_zero_validation_users': True,
         }
+        strategy = split.get('valid_strategy', 'ratio')
+        if strategy in LOO_PROTOCOLS:
+            settings.update(protocol=LOO_PROTOCOLS[strategy], strategy=strategy,
+                            row_order='ascending_physical_row_id',
+                            cold_policy=split.get('loo_cold_policy', 'keep'))
+            if strategy == 'positive_plus_rating':
+                settings['second_seed_offset'] = EXTRA_STREAM
+        else:
+            # Keep the existing metadata and filename for the default split.
+            settings.update(protocol='userwise-inner-valid-v1',
+                            ratio=float(self.config.get('cv_valid_ratio', 0.10)),
+                            sampling_rule='floor(n*ratio)', row_order='outer_train_row_order',
+                            shuffle_zero_validation_users=True)
+        return settings
+
+    def _loo_roles(self, outer_train, settings, fold_id):
+        """Resolve both validation roles using only outer training rows.
+
+        Args:
+            outer_train (numpy.ndarray): Integer row IDs of the outer training partition.
+            settings (dict): Split identity with the strategy, policy and per-fold seeds.
+            fold_id (int): Zero-based outer fold number.
+
+        Returns:
+            tuple: Physical row IDs for ranking targets and all rating validation rows.
+
+        Raises:
+            ValueError: The requested sampling policy or seed is invalid.
+        """
+        field = self.config['RATING_FIELD']
+        if field in self.inter_feat:
+            positive = self.inter_feat[field].numpy()[outer_train] >= self.config['threshold'][field]
+        else:
+            # A distinct binary label can replace the original rating column.
+            positive = self.inter_feat[self.label_field].numpy()[outer_train] == 1
+        return validation_roles(
+            outer_train, self.inter_feat[self.uid_field].numpy()[outer_train],
+            self.inter_feat[self.config['ITEM_ID_FIELD']].numpy()[outer_train],
+            positive, settings['seeds'][fold_id], settings['strategy'], settings['cold_policy'])
 
     def _split_inner_validation(self, outer_folds, settings):
         """Reserve validation rows only from each outer training partition."""
         users = self.inter_feat[self.uid_field].numpy()
         result = []
         for fold_id, (outer_train, test) in enumerate(outer_folds):
+            if settings.get('strategy') in LOO_PROTOCOLS:
+                top, valid = self._loo_roles(outer_train, settings, fold_id)
+                train = outer_train[~np.isin(outer_train, valid)]
+                self._validate_inner_fold(train, valid, test, settings, fold_id)
+                # Only the first three arrays partition the data. Top-N targets
+                # are an in-memory subset of the rating rows, never a fourth split.
+                result.append([train, test, valid, top])
+                continue
             rng = np.random.RandomState(settings['seeds'][fold_id])
             _, inverse, counts = np.unique(users[outer_train], return_inverse=True, return_counts=True)
             order = np.argsort(inverse, kind='stable')
@@ -225,12 +274,17 @@ class MCDataset(DataCleaningMixin, Dataset):
         if len(train) == 0 or len(test) == 0:
             raise ValueError(f'CV fold {fold_id}: inner_valid requires nonempty training and outer test splits')
         if len(valid) == 0:
+            if settings.get('strategy') in LOO_PROTOCOLS:
+                raise ValueError(f"CV fold {fold_id}: no eligible {settings['strategy']} validation rows "
+                                 f"with run.split.loo_cold_policy={settings['cold_policy']}")
             raise ValueError(f'CV fold {fold_id}: no inner validation samples with '
                              f'cv_valid_ratio={settings["ratio"]}; rule B uses floor(n * ratio) per user')
         outer_users, outer_counts = np.unique(users[np.concatenate((train, valid))], return_counts=True)
         train_users = set(users[train].tolist())
         if train_users != set(outer_users.tolist()):
             raise ValueError(f'CV fold {fold_id}: inner validation removed all training rows of a user')
+        if settings.get('strategy') in LOO_PROTOCOLS:
+            return
         valid_counts = dict(zip(*np.unique(users[valid], return_counts=True)))
         if any(valid_counts.get(u, 0) != int(np.floor(int(n) * settings['ratio']))
                for u, n in zip(outer_users, outer_counts)):
@@ -269,6 +323,9 @@ class MCDataset(DataCleaningMixin, Dataset):
                     return None
 
                 identity = metadata['identity']
+                settings = identity.get('inner_validation', {})
+                inner = settings.get('protocol') in self._INNER_CACHE_PROTOCOLS
+                replay = identity.get('seed_source') == 'run.split.seed' or settings.get('strategy') in LOO_PROTOCOLS
                 split_seed = stored['result']['split_seed']
                 if (type(split_seed) is not int
                         or not identity['seed'] <= split_seed < identity['seed'] + identity['max_retries']):
@@ -280,7 +337,7 @@ class MCDataset(DataCleaningMixin, Dataset):
                     train_idx = data[f'train_{fold_id}']
                     test_idx = data[f'test_{fold_id}']
                     parts = [train_idx, test_idx]
-                    if identity.get('inner_validation', {}).get('protocol') == 'userwise-inner-valid-v1':
+                    if inner:
                         parts.append(data[f'valid_{fold_id}'])
                     for indices in parts:
                         if (indices.ndim != 1 or indices.dtype.kind not in 'iu'
@@ -289,13 +346,26 @@ class MCDataset(DataCleaningMixin, Dataset):
                     # A sorted union equal to all rows also rejects duplicates and overlap.
                     if not np.array_equal(np.sort(np.concatenate(parts)), all_indices):
                         return None
-                    if identity.get('inner_validation', {}).get('protocol') == 'userwise-inner-valid-v1':
-                        self._validate_inner_fold(train_idx, parts[2], test_idx,
-                                                  identity['inner_validation'], fold_id)
+                    if inner and not replay:
+                        self._validate_inner_fold(train_idx, parts[2], test_idx, settings, fold_id)
                     folds_index_list.append([part.astype(np.int64) for part in parts])
                 if not np.array_equal(
                         np.sort(np.concatenate([fold[1] for fold in folds_index_list])), all_indices):
                     return None
+
+            if replay:
+                # Counts alone cannot detect a substituted draw or a changed
+                # training order. Replay only opt-in protocols, using the
+                # successful outer seed and the original inner fold seeds.
+                groups = self.inter_feat[identity['group_by']].numpy()
+                expected = self._build_userwise_cv_indices(identity['folds'], groups, split_seed)
+                if inner:
+                    expected = self._split_inner_validation(expected, settings)
+                for cached, drawn in zip(folds_index_list, expected):
+                    if any(not np.array_equal(a, b) for a, b in zip(cached, drawn)):
+                        return None
+                # Ranking targets are derived during replay, never deserialized.
+                folds_index_list = expected
 
             self.logger.info(f'Loaded cached CV split from {cache_file}')
             return folds_index_list
@@ -309,11 +379,12 @@ class MCDataset(DataCleaningMixin, Dataset):
         try:
             stored = dict(metadata, result={'split_seed': int(seed)})
             payload = {'metadata': self._cv_metadata_json(stored)}
+            protocol = metadata['identity'].get('inner_validation', {}).get('protocol')
             for fold_id, indices in enumerate(folds_index_list):
                 train_idx, test_idx = indices[:2]
                 payload[f'train_{fold_id}'] = np.asarray(train_idx, dtype=np.int64)
                 payload[f'test_{fold_id}'] = np.asarray(test_idx, dtype=np.int64)
-                if metadata['identity'].get('inner_validation', {}).get('protocol') == 'userwise-inner-valid-v1':
+                if protocol in self._INNER_CACHE_PROTOCOLS:
                     payload[f'valid_{fold_id}'] = np.asarray(indices[2], dtype=np.int64)
             # Concurrent runs may share this identity; readers only see a complete file.
             with tempfile.NamedTemporaryFile(dir=os.path.dirname(cache_file), suffix='.npz', delete=False) as f:
@@ -332,6 +403,8 @@ class MCDataset(DataCleaningMixin, Dataset):
 
         With inner validation the partition order is training, inner validation, outer test. Legacy
         CV uses the outer fold in the validation slot and leaves the test partition empty.
+        Leave-one-out validation keeps all sampled ratings in the validation dataset.
+        The labeled ranking loader uses only the designated Top-N targets.
 
         Args:
             folds (int): Number of outer partitions, at least two.
@@ -352,14 +425,21 @@ class MCDataset(DataCleaningMixin, Dataset):
         tot_index = np.arange(0, tot_cnt, 1).reshape(-1)
         # create fold object
         if group_by is None:
-            kf = KFold(n_splits=folds, random_state=233, shuffle=True)
+            split_seed = self.config['eval_args']['split'].get('seed', 233)
+            kf = KFold(n_splits=folds, random_state=split_seed, shuffle=True)
             folds_index = kf.split(tot_index)
             if inner:
                 folds_index = self._split_inner_validation(list(folds_index), self._inner_validation_identity(folds))
         else:
             # Split interactions within each user across folds and retry up to 3 times for feasible folds.
             groups = self.inter_feat[group_by].numpy()
-            ratings = self.inter_feat[self.config['RATING_FIELD']].numpy()
+            rating_field = self.config['RATING_FIELD']
+            strategy = self.config['eval_args']['split'].get('valid_strategy')
+            if strategy in LOO_PROTOCOLS and rating_field not in self.inter_feat:
+                threshold = self.config['threshold'][rating_field]
+                ratings = np.where(self.inter_feat[self.label_field].numpy() == 1, threshold, -np.inf)
+            else:
+                ratings = self.inter_feat[rating_field].numpy()
             metadata = self._get_cv_cache_metadata(folds, group_by)
             cache_file = self._get_cv_cache_file(metadata)
             cached = self._load_cached_cv_indices(cache_file, metadata)
@@ -406,9 +486,20 @@ class MCDataset(DataCleaningMixin, Dataset):
             if inner:
                 next_df = [self.inter_feat[fold[0]], self.inter_feat[fold[2]], self.inter_feat[fold[1]]]
                 next_ds = [self.copy(part) for part in next_df]
+                if len(fold) == 4:
+                    # A user has at most one Top-N target. Key by IDs so sorting
+                    # a loader or taking a warm view cannot move the role marker.
+                    top = self.inter_feat[fold[3]]
+                    next_ds[1]._topn_validation_items = dict(zip(
+                        top[self.uid_field].tolist(), top[self.config['ITEM_ID_FIELD']].tolist()))
+                    split = self.config['eval_args']['split']
+                    detail = (f"strategy={split['valid_strategy']}, "
+                              f"cold_policy={split.get('loo_cold_policy', 'keep')}, topn={len(fold[3])}")
+                else:
+                    detail = f'cv_valid_ratio={self.config.get("cv_valid_ratio", 0.10)}'
                 self.logger.info(f'CV fold {fold_id}: inner validation '
                                  f'users={len(np.unique(next_df[1][self.uid_field].numpy()))}, '
-                                 f'ratings={len(fold[2])}, cv_valid_ratio={self.config.get("cv_valid_ratio", 0.10)}')
+                                 f'ratings={len(fold[2])}, {detail}')
             else:
                 next_df = [self.inter_feat[fold[0]], self.inter_feat[fold[1]]]
                 # Legacy CV places the outer test fold in the valid slot.
@@ -440,7 +531,15 @@ class MCDataset(DataCleaningMixin, Dataset):
         # ordering
         ordering_args = self.config['eval_args']['order']
         if ordering_args == 'RO':  # random order
-            self.shuffle()
+            split = self.config['eval_args'].get('split')
+            if isinstance(split, dict) and 'seed' in split:
+                import torch
+                validate_cv_protocol(self.config)
+                # Match Interaction.shuffle without consuming the model's RNG.
+                generator = torch.Generator(device='cpu').manual_seed(int(split['seed']))
+                self.inter_feat = self.inter_feat[torch.randperm(len(self.inter_feat), generator=generator)]
+            else:
+                self.shuffle()
         elif ordering_args == 'TO':  # time order
             self.sort(by=self.time_field)
         else:

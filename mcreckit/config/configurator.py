@@ -115,6 +115,9 @@ class MCConfig(Config):
                 apply_root_validation(self, protocol['root_validation'])
             if any(self.final_config_dict[key] != expected[key] for key in ('model', 'dataset')):
                 raise ValueError('V2 model/dataset selectors belong to run; use typed run overrides')
+            # RecBole redirects its sample dataset name to an internal directory.
+            # V2 always uses the data root selected by the run.
+            self.final_config_dict['data_path'] = os.path.join(expected['data_path'], expected['dataset'])
         if '_v2_resolved' in self.__dict__ and self['device'].type == 'cpu':
             self.final_config_dict['use_gpu'] = False
         from .missing import criteria_missing_policy

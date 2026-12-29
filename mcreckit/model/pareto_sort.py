@@ -9,8 +9,6 @@ import logging
 import math
 import numpy as np
 import operator
-import os
-import warnings
 import torch
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
@@ -598,14 +596,32 @@ class MultiCriteriaSort(object):
 class FastNonDominatedSort(MultiCriteriaSort):
     """Count dominated candidates and optionally refine ties with a secondary score.
 
-    The score counts dominated candidates. This is related to Deb et al., NSGA-II (PPSN VI,
-    2000). A secondary score below one can break ties without reversing an integer difference.
+    Equation 7 in Zheng and Wang (2022) scores each candidate by the number of other
+    candidates it dominates. This comparison is related to NSGA-II. A positive
+    ``error_margin`` implements g-dominance from Zheng and Wang (UMAP 2023) by adding the
+    margin to each criterion of the candidate being compared. Identical vectors do not
+    dominate each other.
+
+    With ``sub_sort``, a secondary score below one breaks ties without reversing an
+    integer difference, following Zheng and Wang (M-PREF 2023).
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
 
     Raises:
         ValueError: The additive error margin is negative or nonfinite.
+
+    References:
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
+        - Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+          ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+          Modeling, Adaptation and Personalization (UMAP '23 Adjunct), 81-85.
+          doi:10.1145/3563359.3597401
+        - Zheng Y., Wang D. X. (2023). Hybrid multi-criteria preference ranking by
+          subsorting. The Multidisciplinary Workshop on Advances in Preference Handling
+          (M-PREF) at IJCAI 2023. arXiv:2306.11233
+        - Deb et al., NSGA-II (PPSN VI, 2000).
     """
 
     def __init__(self, config):
@@ -982,8 +998,14 @@ class WeightedSumRanking(MultiCriteriaSort):
 class AverageRanking(MultiCriteriaSort):
     """Rank items by the arithmetic mean of the selected ratings.
 
+    This is the averaging strategy for breaking ties in Zheng and Wang (2022).
+
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    References:
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
     """
 
     def __init__(self, config):
@@ -1017,13 +1039,23 @@ class AverageRanking(MultiCriteriaSort):
 class AverageRankRanking(MultiCriteriaSort):
     """Rank by the negative sum of descending criterion ranks with competition ties.
 
-    Tied values share the first available position and the next position skips the occupied
-    places. See Zheng and Wang, arXiv:2306.11233, equation 10.
+    Tied values share the first available position and the next position skips the
+    occupied places. Negating the rank sum makes larger scores better. See the AR rule in
+    equation 3 of Zheng and Wang (SDS 2023) and equation 10 of their M-PREF 2023 paper on
+    subsorting.
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
         bigger_is_better (bool): Indicate that higher criterion values are preferred. Default is
             True.
+
+    References:
+        - Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+          for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+          Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023
+        - Zheng Y., Wang D. X. (2023). Hybrid multi-criteria preference ranking by
+          subsorting. The Multidisciplinary Workshop on Advances in Preference Handling
+          (M-PREF) at IJCAI 2023. arXiv:2306.11233
     """
     uses_candidate_history = True
 
@@ -1088,10 +1120,18 @@ class AverageRankRanking(MultiCriteriaSort):
 class BestRankRanking(AverageRankRanking):
     """Rank each item by its best position over individual criteria.
 
+    The MR rule in equation 4 of Zheng and Wang (SDS 2023) takes the minimum criterion
+    rank. Negating that rank gives higher scores to better positions.
+
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
         bigger_is_better (bool): Indicate that higher criterion values are preferred. Default is
             True.
+
+    References:
+        - Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+          for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+          Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023
     """
 
     @staticmethod
@@ -1110,10 +1150,16 @@ class BestRankRanking(AverageRankRanking):
 class CrowdingDistanceRanking(MultiCriteriaSort):
     """Reward candidates separated from their neighbors in criterion space.
 
+    This is the crowding-distance strategy for breaking ties in Zheng and Wang (2022).
+
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
         bigger_is_better (bool): Indicate that higher criterion values are preferred. Default is
             True.
+
+    References:
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
     """
     uses_candidate_history = True
 
@@ -1207,11 +1253,13 @@ class MaximumRanking(MultiCriteriaSort):
 class FavourRelationRanking(MultiCriteriaSort):
     """Assign majority-preference graph levels to candidates.
 
-    The majority graph groups strongly connected components before assigning levels. See
-    Drechsler, Drechsler and Becker, EMO 2001, pages 154-166.
+    The majority graph groups strongly connected components before assigning levels.
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    References:
+        - Drechsler, Drechsler and Becker, EMO 2001, pages 154-166.
     """
 
     def __init__(self, config):
@@ -1379,11 +1427,19 @@ class _TorchPairSort(MultiCriteriaSort):
 class GlobalDetriment(_TorchPairSort):
     """Sum positive criterion gains over competing items.
 
-    For each peer, retain the positive criterion differences and sum over peers and criteria.
-    See Zheng and Wang, arXiv:2306.11233, equation 13.
+    For each eligible item, sum its positive leads over every other eligible item across
+    all criteria. Higher is better, as in the GD rule in equations 5 and 6 of Zheng and
+    Wang (SDS 2023). Garza-Fabre et al. (2009) minimize the sum of deficits instead. The
+    two rules can select different winners.
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    References:
+        - Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+          for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+          Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023
+        - Garza-Fabre et al. (2009).
     """
 
     def __init__(self, config):
@@ -1422,11 +1478,17 @@ class GlobalDetriment(_TorchPairSort):
 class ProfitGain(_TorchPairSort):
     """Subtract the largest incoming gain from each item's largest outgoing gain.
 
-    See Garza-Fabre, Toscano Pulido and Coello Coello, Ranking Methods for Many-Objective
-    Optimization (MICAI 2009).
+    This is the PG rule in equation 7 of Zheng and Wang (SDS 2023).
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    References:
+        - Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+          for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+          Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023
+        - Garza-Fabre, Toscano Pulido and Coello Coello, Ranking Methods for
+          Many-Objective Optimization (MICAI 2009).
     """
 
     def __init__(self, config):
@@ -1562,14 +1624,17 @@ class DistanceBestSolution(MultiCriteriaSort):
 class LayeringRanking(MultiCriteriaSort):
     """Rank candidates by successive layers of configured fitness values.
 
-    Each layer selects minima over the configured distances. See Yuan, Xu and Wang, Evolutionary
-    Many-Objective Optimization Using Ensemble Fitness Ranking (GECCO 2014).
+    Each layer selects minima over the configured distances.
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
 
     Raises:
         ValueError: Fitness functions, their weights or distance parameters are invalid.
+
+    References:
+        - Yuan, Xu and Wang, Evolutionary Many-Objective Optimization Using Ensemble
+          Fitness Ranking (GECCO 2014).
     """
     uses_candidate_history = True
 
@@ -1700,186 +1765,223 @@ class LayeringRanking(MultiCriteriaSort):
         return scores
 
 
-_preference_notices = {}
-_preference_warning = (
-    'PreferenceOrderRanking has a known issue in MCRecKit 2.0.0. It compares only leading '
-    'criterion prefixes, never uses the last criterion and requires a gap of at least one '
-    'rating point. Results depend on criterion order and often tie. It is kept for '
-    'compatibility with 1.0.0. See CHANGELOG.md (Known issues). Prefer FastNonDominatedSort or '
-    'another method.'
-)
-
-
-def _warn_preference_order():
-    """Emit the preference-order warning once in each process."""
-    marker = object()
-    if _preference_notices.setdefault(os.getpid(), marker) is marker:
-        logging.getLogger(__name__).warning(_preference_warning)
-        warnings.warn(_preference_warning, UserWarning, stacklevel=3)
-
-
 class PreferenceOrderRanking(MultiCriteriaSort):
-    """Rank by leading criterion prefixes for compatibility with 1.0.0.
+    """Rank Pareto fronts and refine the first by preference order.
 
-    See di Pierro, Khu and Savic, IEEE Transactions on Evolutionary Computation 11(1), 17-45
-    (2007).
-
-    Warning:
-        Known issue in MCRecKit 2.0.0. The implementation compares only leading prefixes, never
-        uses the last criterion and requires a gap of at least one rating point. Results depend
-        on criterion order and often tie. See CHANGELOG.md. Prefer FastNonDominatedSort or
-        another method.
+    This is the higher-is-better form of preference order ranking. The order of a
+    first-front item is the smallest subset size for which the item stays nondominated on
+    every subset. Later fronts retain layer order.
 
     Args:
-        config (MCConfig or dict): Resolved field names, model options and execution settings.
+        config (MCConfig or dict): Fields and device. Use po_strategy
+            "k" for order alone, or "k_z" (default) to refine eligible
+            best-order ties by counting efficient subsets one size smaller.
+
+    Raises:
+        ValueError: The strategy or a selected criterion is invalid.
+
+    References:
+        - di Pierro, Khu and Savic (2007), IEEE Transactions on Evolutionary Computation
+          11(1), 17-45.
     """
 
+    uses_candidate_history = True
+    _block_size = 128
+
     def __init__(self, config):
-        """Initialize PreferenceOrderRanking with the arguments documented on the class."""
+        """Select the strategy shared by both device paths."""
         super().__init__(config)
-        _warn_preference_order()
+        self.po_strategy = config.get('po_strategy', 'k_z')
+        if self.po_strategy not in ('k', 'k_z'):
+            raise ValueError('po_strategy must be k or k_z')
+
+    @staticmethod
+    def _dominates(left, right):
+        """Compare two blocks, requiring a strict gain as well as no loss."""
+        a, b = left[:, None, :], right[None, :, :]
+        return (a >= b).all(dim=-1) & (a > b).any(dim=-1)
+
+    @classmethod
+    def _layers(cls, values):
+        """Remove all zero-indegree items at once, one Pareto front at a time."""
+        n = len(values)
+        edges = torch.empty((n, n), dtype=torch.bool, device=values.device)
+        incoming = torch.zeros(n, dtype=torch.long, device=values.device)
+        for start in range(0, n, cls._block_size):
+            block = values[start:start + cls._block_size]
+            winners = cls._dominates(block, values)
+            edges[start:start + len(block)] = winners
+            incoming += winners.sum(dim=0)
+
+        layers = torch.empty_like(incoming)
+        depth = 1
+        remaining = n
+        while remaining:
+            front = torch.where(incoming == 0)[0]
+            if not len(front):
+                raise RuntimeError('Strict Pareto dominance cannot contain a cycle')
+            layers[front] = depth
+            incoming[front] = -1
+            remaining -= len(front)
+            if remaining:
+                for group in front.split(cls._block_size):
+                    incoming -= edges.index_select(0, group).sum(dim=0)
+            depth += 1
+        return layers
+
+    @classmethod
+    def _orders(cls, front):
+        """Find the first efficient order using the largest losing subset."""
+        # A peer dominates on some subset of each size up to its number of
+        # non-losing columns, provided one such column is strictly better.
+        orders = []
+        for block in front.split(cls._block_size):
+            peers, targets = front[None, :, :], block[:, None, :]
+            lengths = (peers >= targets).sum(dim=-1)
+            lengths.masked_fill_(~(peers > targets).any(dim=-1), 0)
+            orders.append(lengths.amax(dim=1) + 1)
+        return torch.cat(orders)
 
     @staticmethod
     def is_efficient(idx, ratings, k):
-        """Test whether a prefix weakly beats all rows with at least one unit gap.
+        """Check whether a first-front row is efficient on every size-k subset.
 
         Args:
-            idx (int): Zero-based row index of the candidate.
-            ratings (torch.Tensor): Matrix of shape (candidates, criteria) for one group.
-            k (int): Length of the leading prefix. The compatibility loop uses zero through the
-                criterion count minus one.
+            idx (int): Zero-based index in the supplied first front.
+            ratings (torch.Tensor): First-front matrix of shape (items, criteria).
+            k (int): Subset size from one through the number of criteria.
 
         Returns:
-            bool: True if all prefix comparisons pass and at least one gap reaches one.
+            bool: Whether no other row dominates this item on any such subset.
+
+        Raises:
+            ValueError: The subset size is outside its range.
+            IndexError: The item index is out of bounds.
         """
-        is_efficient = False
-        current_rating = ratings[:, 0:k][idx]
-        diff = current_rating - ratings[:, 0:k]
-        if diff.ge(0).all() and diff.ge(1).any():
-            is_efficient = True
+        if not 1 <= k <= ratings.shape[1]:
+            raise ValueError('k must be between 1 and the number of criteria')
+        return bool(PreferenceOrderRanking._orders(ratings)[idx] <= k)
 
-        return is_efficient
+    @classmethod
+    def _efficiency_counts(cls, front, best, size):
+        """Count subsets where no first-front peer dominates each best-order item."""
+        counts = torch.zeros(len(best), device=front.device, dtype=torch.long)
+        for cols in itertools.combinations(range(front.shape[1]), size):
+            peers = front[:, cols]
+            targets = peers.index_select(0, best)
+            for start in range(0, len(best), cls._block_size):
+                block = targets[start:start + cls._block_size]
+                # Multiple peers dominating on a subset disqualify it only once.
+                beaten = cls._dominates(peers, block).any(dim=0)
+                counts[start:start + len(block)] += ~beaten
+        return counts
 
-    @staticmethod
-    @cuda.jit
-    def _sort_cuda_kernel(ratings, num_items, ranks):
-        """Compare leading rating prefixes within a candidate block."""
-        start = cuda.grid(1)
-        stride = cuda.gridsize(1)
-        num_criteria = ratings.shape[1]
+    def _scores(self, values):
+        """Convert one eligible user matrix into negative integer ranks."""
+        if values.ndim != 2 or values.shape[1] == 0 or not torch.isfinite(values).all():
+            raise ValueError('Preference order requires finite ratings and at least one criterion')
+        if not len(values):
+            return values.new_empty(0, dtype=torch.long)
+        layers = self._layers(values)
+        first = torch.where(layers == 1)[0]
+        front = values.index_select(0, first)
+        orders = self._orders(front)
+        minimum = orders.amin()
+        ranks = orders - minimum + 1
+        if self.po_strategy == 'k_z':
+            k = int(minimum)
+            if 2 <= k < values.shape[1]:
+                best = torch.where(orders == k)[0]
+                if len(best) > 1:
+                    z = self._efficiency_counts(front, best, k - 1)
+                    maximum = z.amax()
+                    # Preserve the specified gaps between ranks.
+                    ranks = maximum + orders
+                    ranks[best] = maximum - z + 1
 
-        for idx in range(start, ratings.shape[0], stride):
-            # calculate the rating item range for each user
-            start_id = math.floor(idx / num_items[0]) * num_items[0]
-            end_id = start_id + num_items[0]
-
-            for k in range(num_criteria):
-                for i in range(start_id, end_id + 1):
-                    break
+        result = layers - 1 + ranks.amax()
+        result[first] = ranks
+        return -result
 
     def cpu_sort_algorithm(self, criteria_ratings):
-        """Rank by leading criterion prefixes for compatibility with 1.0.0.
+        """Score one eligible candidate group on the CPU.
 
         Args:
-            criteria_ratings (torch.Tensor): Criterion matrix of shape (rows, criteria) in
-                configured field order.
+            criteria_ratings (array-like): Matrix of items by selected criteria.
 
         Returns:
-            numpy.ndarray: One score per candidate in the supplied group.
+            numpy.ndarray: Negative preference ranks in input order.
+
+        Raises:
+            ValueError: The input lacks a criterion or contains non-finite ratings.
         """
-
-        num_of_criteria = criteria_ratings.shape[1]
-        num_of_items = criteria_ratings.shape[0]
-
-        ranks = np.zeros(num_of_items)
-        for i in range(num_of_items):
-            for k in range(num_of_criteria):
-                if self.is_efficient(i, criteria_ratings, k):
-                    ranks[i] = num_of_criteria - k
-                    break
-        return ranks
+        values = torch.as_tensor(criteria_ratings, device='cpu')
+        return self._scores(values).to(torch.float64).numpy()
 
     def sort_gpu(self, ratings, num_items, dominated_scores=None):
-        """Evaluate consecutive user blocks using prefix comparisons.
+        """Score complete equal-sized groups on the configured device.
 
         Args:
-            ratings (torch.Tensor): Rating matrix of shape (rows, criteria) ordered by user.
-            num_items (int): Positive number of candidates per complete contiguous user block.
-            dominated_scores (array-like or None): Compatibility argument. Prefix comparisons ignore
-                this vector. Default is None.
+            ratings (array-like): Eligible ratings in user-major order.
+            num_items (int): Positive number of items in each user group.
+            dominated_scores (array-like or None): Unused. Local sorting is
+                unsupported for this method. Default None.
 
         Returns:
-            numpy.ndarray: Host scores in input order.
+            numpy.ndarray: Negative ranks in input order on the host.
 
         Raises:
-            ValueError: The item count is missing or the block layout is unsupported.
+            ValueError: The shape, block size or ratings are invalid.
         """
-        if num_items is None:
-            raise ValueError('Number of items is not assigned')
+        if num_items is None or num_items <= 0 or len(ratings) % num_items:
+            raise ValueError('num_items must describe complete user groups')
+        values = torch.as_tensor(ratings, device=self.device)
+        return torch.cat([self._scores(group) for group in values.split(num_items)]).double().cpu().numpy()
 
-        ranks = np.zeros(ratings.shape[0])
-
-        # calculate fitness value for each rating and for all fitness functions
-        start_idx = 0
-        end_idx = num_items - 1
-        while end_idx < ratings.shape[0]:
-            user_ratings = ratings[start_idx:end_idx + 1]
-            user_ranks = self.cpu_sort_algorithm(user_ratings)
-            ranks[start_idx:end_idx + 1] = user_ranks
-
-            start_idx = end_idx + 1
-            end_idx += num_items
-
-        return ranks
-
-    def sort(self, interaction, criteria_ratings, overall_ratings, dominated_scores=None):
-        """Rank by leading criterion prefixes for compatibility with 1.0.0.
+    def sort(self, interaction, criteria_ratings, overall_ratings=None, dominated_scores=None):
+        """Rank each user's eligible items over the selected criteria.
 
         Args:
-            interaction (Interaction): Aligned user and item rows with any required rating fields on
-                the model device.
-            criteria_ratings (torch.Tensor): Criterion matrix of shape (rows, criteria) in
-                configured field order.
-            overall_ratings (torch.Tensor): Reserved overall scores. This method uses criterion
-                values only.
-            dominated_scores (array-like or None): Compatibility argument. Prefix comparisons ignore
-                this vector. Default is None.
+            interaction (Interaction): Rows with aligned user and item IDs.
+            criteria_ratings (torch.Tensor): Scores of shape (rows, criteria).
+            overall_ratings (torch.Tensor or None): Unused. Default None.
+            dominated_scores (torch.Tensor or None): Unused. A secondary sort
+                operates over all eligible items of each user. Default None.
 
         Returns:
-            torch.Tensor: Scores in input order with larger values preferred.
+            torch.Tensor: Negative ranks on the configured device. Excluded
+            slots contain zeros and must be masked by the caller.
 
         Raises:
-            ValueError: The interaction and score dimensions disagree.
+            ValueError: Row counts differ or eligible ratings are invalid.
         """
         if len(criteria_ratings) != len(interaction):
-            raise ValueError(f'Number of criteria ratings ({len(criteria_ratings)}) is not the same as number of user '
-                             f'item pairs ({len(interaction)})')
-
+            raise ValueError('criteria ratings and interaction lengths must match')
+        values = criteria_ratings.to(self.device)
         if self.sorting_label:
-            sorting_ratings = criteria_ratings[:, self.sorting_label_index]
-        else:
-            sorting_ratings = criteria_ratings
-
-        num_of_items = interaction.interaction[self.ITEM_ID].unique().shape[0]
-        num_of_users_items = interaction.interaction[self.USER_ID].shape[0]
-
-        if num_of_users_items % num_of_items != 0:
-            raise ValueError('User item rating is not complete, cannot use this batch sort on GPU ')
-
-        # Process complete user blocks through the compatibility interface.
-        dominated_score = self.sort_gpu(sorting_ratings, num_of_items)
-
-        return torch.tensor(dominated_score)
+            values = values[:, self.sorting_label_index]
+        scores = torch.zeros(len(values), dtype=torch.float64, device=self.device)
+        for indices in self.candidate_groups(interaction):
+            scores[indices] = self._scores(values[indices]).to(torch.float64)
+        return scores
 
 
 class KDominance(_TorchPairSort):
     """Count nonidentical peers beaten on the required fraction of unequal criteria.
 
-    The required fraction is one divided by one plus dominance_k. See Farina and Amato, IEEE
-    Transactions on Systems, Man, and Cybernetics, Part A (2004).
+    The required fraction is one divided by one plus ``dominance_k``. Zheng and Wang
+    (UMAP 2023) describe this relaxed Pareto rule for multi-criteria ranking.
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    References:
+        - Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+          ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+          Modeling, Adaptation and Personalization (UMAP '23 Adjunct), 81-85.
+          doi:10.1145/3563359.3597401
+        - Farina and Amato, IEEE Transactions on Systems, Man, and Cybernetics, Part A
+          (2004).
     """
 
     def __init__(self, config):
@@ -1923,12 +2025,19 @@ class KDominance(_TorchPairSort):
 class EpsilonDominance(_TorchPairSort):
     """Count rows weakly dominated after scaling a candidate by one plus epsilon.
 
-    A candidate dominates a row when every scaled rating reaches the corresponding unscaled
-    rating. The comparison includes ties. See Laumanns et al., Evolutionary Computation 10(3),
-    2002.
+    A candidate dominates a row when every scaled rating reaches the corresponding
+    unscaled rating. The comparison includes ties. Zheng and Wang (UMAP 2023) describe
+    this relaxed Pareto rule for multi-criteria ranking.
 
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
+
+    References:
+        - Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+          ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+          Modeling, Adaptation and Personalization (UMAP '23 Adjunct), 81-85.
+          doi:10.1145/3563359.3597401
+        - Laumanns et al., Evolutionary Computation 10(3), 2002.
     """
 
     def __init__(self, config):

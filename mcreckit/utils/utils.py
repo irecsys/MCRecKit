@@ -81,6 +81,9 @@ def get_model(model_name):
     Raises:
         ValueError: A corresponding model cannot be resolved.
     """
+    if model_name == 'AE':
+        from mcreckit.model.general_recommender.ae import AE
+        return AE
     model_file_name = model_name.lower()
     module_path = 'mcreckit.model.multi_criteria_recommender.' + model_file_name
     if importlib.util.find_spec(module_path):

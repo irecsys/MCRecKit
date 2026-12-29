@@ -1,4 +1,5 @@
 # Define the HybridRP recipe and component defaults.
+# Reference: Zheng and Wang (2022), IEEE Access, Section IV.C, equation 8.
 # Use HybridRP for this component. The selected recipe requires this class.
 # Default here is "HybridRP".
 model: HybridRP
@@ -13,7 +14,9 @@ ranking_weight:
 - 0.6
 - 0.4
 # List child recipes in weight order. Choose one or more of CriteriaSort, CombRP_Ind_NeuMF,
-# CombRP_MONeuMF, MCTF and OMOMany. Recursive references are rejected.
+# CombRP_Ind_AE, CombRP_MONeuMF, MCTF and OMOMany. Recursive references are rejected.
+# For custom datasets, put child settings in the run overrides under
+# model.component_overrides.<recipe>.<field>. See docs/DATASETS.md.
 # Default here is [CriteriaSort, CombRP_MONeuMF].
 sub_models:
 - CriteriaSort

@@ -1,4 +1,4 @@
-MCRecKit 2.0.0
+MCRecKit 2.1.0
 ==============
 
 Multi-criteria recommendations
@@ -18,8 +18,7 @@ recipe from the project root without fitting a model.
    print(spec.native["model"])
    print(spec.effective_schedule)
 
-For command line usage, start with :mod:`run_config`. For the nine
-model classes, see the prediction and ranking reference below.
+For command line usage, start with :mod:`run_config`. For the model classes and the IndAE predictor, see the prediction and ranking reference below.
 The data modules describe preprocessing and fold construction.
 The evaluation modules expose the relevance rule and candidate order.
 
@@ -44,6 +43,8 @@ The evaluation modules expose the relevance rule and candidate order.
 
    api/mcreckit.model
    api/mcreckit.model.abstract_recommender
+   api/mcreckit.model.general_recommender
+   api/mcreckit.model.general_recommender.ae
    api/mcreckit.model.multi_criteria_recommender
    api/mcreckit.model.multi_criteria_recommender.combrp
    api/mcreckit.model.multi_criteria_recommender.criteriarp
@@ -66,10 +67,12 @@ The evaluation modules expose the relevance rule and candidate order.
    api/mcreckit.data.coverage
    api/mcreckit.data.dataloader
    api/mcreckit.data.dataloader.general_dataloader
+   api/mcreckit.data.dataloader.user_rating_dataloader
    api/mcreckit.data.dataset
    api/mcreckit.data.dataset.cleaning
    api/mcreckit.data.dataset.mcdataset
    api/mcreckit.data.dataset.multi_criteria_dataset
+   api/mcreckit.data.dataset.positive_loo
    api/mcreckit.data.utils
    api/mcreckit.sampler
    api/mcreckit.sampler.sampler
@@ -79,6 +82,7 @@ The evaluation modules expose the relevance rule and candidate order.
    :caption: Training and evaluation
 
    api/mcreckit.trainer
+   api/mcreckit.trainer.ae_trainer
    api/mcreckit.trainer.trainer
    api/mcreckit.evaluator
    api/mcreckit.cold_evaluation

@@ -37,7 +37,7 @@ def operator_threads():
 
 
 def build(case, tmp_path):
-    source_name = {'NeuMF': 'CombRP_Ind_NeuMF', 'OverallRP': 'CombRP_Ind_NeuMF',
+    source_name = {'AE': 'IndAE', 'NeuMF': 'CombRP_Ind_NeuMF', 'OverallRP': 'CombRP_Ind_NeuMF',
                    'MONeuMF': 'CombRP_MONeuMF'}.get(case, case)
     source = recipe(source_name)
     if case == 'mct':
@@ -62,13 +62,13 @@ def build(case, tmp_path):
     parent = get_trainer(config['MODEL_TYPE'], config['model'])(config, model, parts, fold_id=0)
     train, valid, test = data_preparation(config, dataset, parts, use_criteria_model=True)
     parent.fit(train, valid, saved=True, verbose=False, show_progress=False)
-    if case == 'NeuMF':leaf = parent.criteria_trainer.general_trainer['app']
+    if case in ('NeuMF', 'AE'):leaf = parent.criteria_trainer.general_trainer['app']
     elif case == 'OverallRP':leaf = parent.overall_trainer
     else:leaf = parent
     return leaf, parts, valid
 
 
-@pytest.mark.parametrize('case', ['mct', 'MONeuMF', 'OverallRP', 'NeuMF', 'omo'])
+@pytest.mark.parametrize('case', ['mct', 'MONeuMF', 'OverallRP', 'NeuMF', 'AE', 'omo'])
 def test_real_leaf_train_safe_disk_fresh_resume_prediction(case, tmp_path, monkeypatch, record_property):
     loads = []
     real_load = torch.load

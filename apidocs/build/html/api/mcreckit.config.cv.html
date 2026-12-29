@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>mcreckit.config.cv — MCRecKit 2.0.0</title>
+  <title>mcreckit.config.cv — MCRecKit 2.1.0</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
@@ -40,7 +40,7 @@
 <body>
 <div class="shell">
   <aside aria-label="Module navigation">
-    <a class="brand" href="../index.html">MCRecKit 2.0.0</a>
+    <a class="brand" href="../index.html">MCRecKit 2.1.0</a>
     <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="run_config.html">run_config</a></li>
@@ -58,6 +58,8 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.html">mcreckit.model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.html">mcreckit.model.general_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.ae.html">mcreckit.model.general_recommender.ae</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
@@ -78,10 +80,12 @@
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.user_rating_dataloader.html">mcreckit.data.dataloader.user_rating_dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.positive_loo.html">mcreckit.data.dataset.positive_loo</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.utils.html">mcreckit.data.utils</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.html">mcreckit.sampler</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
@@ -89,6 +93,7 @@
 <p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.ae_trainer.html">mcreckit.trainer.ae_trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.evaluator.html">mcreckit.evaluator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
@@ -146,7 +151,13 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="mcreckit.config.cv.validate_cv_protocol">
 <span class="sig-prename descclassname"><span class="pre">mcreckit.config.cv.</span></span><span class="sig-name descname"><span class="pre">validate_cv_protocol</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.config.cv.validate_cv_protocol" title="Link to this definition"></a></dt>
-<dd><p>Check the active cross-validation protocol and inner split fraction.</p>
+<dd><p>Check the cross-validation protocol, split seed and inner sampling policy.</p>
+<p>The optional split seed controls partitioning independently of model training.
+The default <code class="docutils literal notranslate"><span class="pre">ratio</span></code> samples a fraction per user and forbids a cold policy.
+Leave-one-out validation requires an overall relevance threshold.
+<code class="docutils literal notranslate"><span class="pre">positive_loo</span></code> accepts <code class="docutils literal notranslate"><span class="pre">keep</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">redraw</span></code>. Both <code class="docutils literal notranslate"><span class="pre">rating_loo</span></code> and
+<code class="docutils literal notranslate"><span class="pre">positive_plus_rating</span></code> require explicit <code class="docutils literal notranslate"><span class="pre">redraw</span></code>. In the latter, the first
+positive is the ranking target and both draws supply rating validation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
@@ -155,8 +166,8 @@
 <dd class="field-even"><p>None.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ValueError</strong> – CV uses an unknown protocol or a nonfinite fraction outside the open unit
-    interval.</p>
+<dd class="field-odd"><p><strong>ValueError</strong> – The protocol, fraction, seed, strategy, threshold or cold policy is invalid
+    for this split.</p>
 </dd>
 </dl>
 </dd></dl>

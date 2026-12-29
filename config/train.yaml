@@ -17,7 +17,11 @@ gradient:
     # Check validation every N epochs. Set a positive integer. A larger interval reduces
     # validation cost and checks fewer states. Default here is 1.
     eval_step: 1
-# Map itm, opentable and yahoo13 to positive training interaction counts per batch.
+# Map names declared in data.yaml to positive integers. Supply the selected
+# dataset here or set train.interaction_batch_size.<name> in the run overrides.
+# Divide the fold 0 FIT row count by 10 and choose the nearest power of two
+# by absolute distance. If two powers are equally close, choose the larger
+# one (for example, round 6 to 8). OMOMany also needs its one-pass run schedule.
 # Default here is the mapping below.
 interaction_batch_size:
   # Use a positive integer interaction count per training batch for itm. The nearest power of
@@ -26,6 +30,27 @@ interaction_batch_size:
   # Use a positive integer interaction count per training batch for opentable. The nearest
   # power of two to 4201 / 10 uses the fold 0 fit row count. Default here is 512.
   opentable: 512
+  # Use a positive interaction count per batch. Fold 0 has 4201 FIT rows.
+  # The nearest power of two to 4201 / 10 is 512. Default here is 512.
+  opentable2: 512
   # Use a positive integer interaction count per training batch for yahoo13. The nearest
   # power of two to 45698 / 10 uses the fold 0 fit row count. Default here is 4096.
   yahoo13: 4096
+# Map dataset keys to positive user counts per IndAE criterion batch.
+# Only IndAE needs this entry. Use the name from data.yaml here or set
+# train.ae_user_batch_size.<name> in the run overrides. See docs/DATASETS.md.
+# Count users with at least one observation in the fold 0 FIT split, divide
+# by 10 and choose the nearest power of two by absolute distance.
+# If two powers are equally close, choose the larger one (for example,
+# round 6 to 8). OverallRP uses interaction batches.
+# Default here is the mapping below.
+ae_user_batch_size:
+  # Positive users per batch. Default 32 is nearest to 454 / 10.
+  itm: 32
+  # Positive users per batch. Default 64 is nearest to 826 / 10.
+  opentable: 64
+  # Use a positive user count per batch. Fold 0 has 826 users with FIT rows.
+  # The nearest power of two to 826 / 10 is 64. Default here is 64.
+  opentable2: 64
+  # Positive users per batch. Default 512 is nearest to 6078 / 10.
+  yahoo13: 512

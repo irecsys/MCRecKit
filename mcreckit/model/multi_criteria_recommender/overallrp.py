@@ -15,6 +15,9 @@ from mcreckit.model.abstract_recommender import MultiCriteriaRecommender
 class OverallRP(MultiCriteriaRecommender):
     """Map criterion values or their embeddings to an overall rating.
 
+    This is the multilayer perceptron (MLP) aggregation stage of the IndNeuMF and MONeuMF
+    recipes.
+
     Args:
         config (MCConfig or dict): Input criteria, rating range, optional embedding width and
             network layers.
@@ -25,6 +28,13 @@ class OverallRP(MultiCriteriaRecommender):
 
     Raises:
         ValueError: The embedding dimension or derived rating vocabulary is invalid.
+
+    References:
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
+        - Nassar N., Jafar A., Rahhal Y. (2020). Multi-criteria collaborative filtering
+          recommender by fusing deep neural network and matrix factorization. Journal of
+          Big Data, 7(1).
     """
 
     def __init__(self, config, dataset):

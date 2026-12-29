@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>mcreckit.model.pareto_sort — MCRecKit 2.0.0</title>
+  <title>mcreckit.model.pareto_sort — MCRecKit 2.1.0</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
@@ -40,7 +40,7 @@
 <body>
 <div class="shell">
   <aside aria-label="Module navigation">
-    <a class="brand" href="../index.html">MCRecKit 2.0.0</a>
+    <a class="brand" href="../index.html">MCRecKit 2.1.0</a>
     <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="run_config.html">run_config</a></li>
@@ -58,6 +58,8 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.html">mcreckit.model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.html">mcreckit.model.general_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.ae.html">mcreckit.model.general_recommender.ae</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
@@ -78,10 +80,12 @@
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.user_rating_dataloader.html">mcreckit.data.dataloader.user_rating_dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.positive_loo.html">mcreckit.data.dataset.positive_loo</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.utils.html">mcreckit.data.utils</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.html">mcreckit.sampler</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
@@ -89,6 +93,7 @@
 <p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.ae_trainer.html">mcreckit.trainer.ae_trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.evaluator.html">mcreckit.evaluator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
@@ -623,8 +628,13 @@ supported by the selected path. Default is None.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.FastNonDominatedSort">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">FastNonDominatedSort</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.FastNonDominatedSort" title="Link to this definition"></a></dt>
 <dd><p>Count dominated candidates and optionally refine ties with a secondary score.</p>
-<p>The score counts dominated candidates. This is related to Deb et al., NSGA-II (PPSN VI,
-2000). A secondary score below one can break ties without reversing an integer difference.</p>
+<p>Equation 7 in Zheng and Wang (2022) scores each candidate by the number of other
+candidates it dominates. This comparison is related to NSGA-II. A positive
+<code class="docutils literal notranslate"><span class="pre">error_margin</span></code> implements g-dominance from Zheng and Wang (UMAP 2023) by adding the
+margin to each criterion of the candidate being compared. Identical vectors do not
+dominate each other.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">sub_sort</span></code>, a secondary score below one breaks ties without reversing an
+integer difference, following Zheng and Wang (M-PREF 2023).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
@@ -633,6 +643,19 @@ supported by the selected path. Default is None.</p></li>
 <dd class="field-even"><p><strong>ValueError</strong> – The additive error margin is negative or nonfinite.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.</p></li>
+<li><p>Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+Modeling, Adaptation and Personalization (UMAP ‘23 Adjunct), 81-85.
+doi:10.1145/3563359.3597401</p></li>
+<li><p>Zheng Y., Wang D. X. (2023). Hybrid multi-criteria preference ranking by
+subsorting. The Multidisciplinary Workshop on Advances in Preference Handling
+(M-PREF) at IJCAI 2023. arXiv:2306.11233</p></li>
+<li><p>Deb et al., NSGA-II (PPSN VI, 2000).</p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.FastNonDominatedSort.uses_candidate_history">
 <span class="sig-name descname"><span class="pre">uses_candidate_history</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#mcreckit.model.pareto_sort.FastNonDominatedSort.uses_candidate_history" title="Link to this definition"></a></dt>
@@ -872,11 +895,17 @@ values only.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.AverageRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">AverageRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.AverageRanking" title="Link to this definition"></a></dt>
 <dd><p>Rank items by the arithmetic mean of the selected ratings.</p>
+<p>This is the averaging strategy for breaking ties in Zheng and Wang (2022).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.AverageRanking.sort">
 <span class="sig-name descname"><span class="pre">sort</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">interaction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overall_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.AverageRanking.sort" title="Link to this definition"></a></dt>
@@ -907,8 +936,10 @@ values only.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.AverageRankRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">AverageRankRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bigger_is_better</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.AverageRankRanking" title="Link to this definition"></a></dt>
 <dd><p>Rank by the negative sum of descending criterion ranks with competition ties.</p>
-<p>Tied values share the first available position and the next position skips the occupied
-places. See Zheng and Wang, arXiv:2306.11233, equation 10.</p>
+<p>Tied values share the first available position and the next position skips the
+occupied places. Negating the rank sum makes larger scores better. See the AR rule in
+equation 3 of Zheng and Wang (SDS 2023) and equation 10 of their M-PREF 2023 paper on
+subsorting.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -918,6 +949,15 @@ True.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023</p></li>
+<li><p>Zheng Y., Wang D. X. (2023). Hybrid multi-criteria preference ranking by
+subsorting. The Multidisciplinary Workshop on Advances in Preference Handling
+(M-PREF) at IJCAI 2023. arXiv:2306.11233</p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.AverageRankRanking.uses_candidate_history">
 <span class="sig-name descname"><span class="pre">uses_candidate_history</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#mcreckit.model.pareto_sort.AverageRankRanking.uses_candidate_history" title="Link to this definition"></a></dt>
@@ -992,6 +1032,8 @@ supported by the selected path. Default is None.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.BestRankRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">BestRankRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bigger_is_better</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.BestRankRanking" title="Link to this definition"></a></dt>
 <dd><p>Rank each item by its best position over individual criteria.</p>
+<p>The MR rule in equation 4 of Zheng and Wang (SDS 2023) takes the minimum criterion
+rank. Negating that rank gives higher scores to better positions.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1001,6 +1043,12 @@ True.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.BestRankRanking.aggregate_ranks">
 <em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">aggregate_ranks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ranks</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.BestRankRanking.aggregate_ranks" title="Link to this definition"></a></dt>
@@ -1024,6 +1072,7 @@ True.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.CrowdingDistanceRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">CrowdingDistanceRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bigger_is_better</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.CrowdingDistanceRanking" title="Link to this definition"></a></dt>
 <dd><p>Reward candidates separated from their neighbors in criterion space.</p>
+<p>This is the crowding-distance strategy for breaking ties in Zheng and Wang (2022).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1033,6 +1082,11 @@ True.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.</p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.CrowdingDistanceRanking.uses_candidate_history">
 <span class="sig-name descname"><span class="pre">uses_candidate_history</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#mcreckit.model.pareto_sort.CrowdingDistanceRanking.uses_candidate_history" title="Link to this definition"></a></dt>
@@ -1125,13 +1179,16 @@ values only.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.FavourRelationRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">FavourRelationRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.FavourRelationRanking" title="Link to this definition"></a></dt>
 <dd><p>Assign majority-preference graph levels to candidates.</p>
-<p>The majority graph groups strongly connected components before assigning levels. See
-Drechsler, Drechsler and Becker, EMO 2001, pages 154-166.</p>
+<p>The majority graph groups strongly connected components before assigning levels.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Drechsler, Drechsler and Becker, EMO 2001, pages 154-166.</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.FavourRelationRanking.cpu_sort_algorithm">
 <span class="sig-name descname"><span class="pre">cpu_sort_algorithm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.FavourRelationRanking.cpu_sort_algorithm" title="Link to this definition"></a></dt>
@@ -1180,13 +1237,22 @@ values only.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.GlobalDetriment">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">GlobalDetriment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.GlobalDetriment" title="Link to this definition"></a></dt>
 <dd><p>Sum positive criterion gains over competing items.</p>
-<p>For each peer, retain the positive criterion differences and sum over peers and criteria.
-See Zheng and Wang, arXiv:2306.11233, equation 13.</p>
+<p>For each eligible item, sum its positive leads over every other eligible item across
+all criteria. Higher is better, as in the GD rule in equations 5 and 6 of Zheng and
+Wang (SDS 2023). Garza-Fabre et al. (2009) minimize the sum of deficits instead. The
+two rules can select different winners.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023</p></li>
+<li><p>Garza-Fabre et al. (2009).</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.GlobalDetriment.cpu_sort_algorithm">
 <span class="sig-name descname"><span class="pre">cpu_sort_algorithm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.GlobalDetriment.cpu_sort_algorithm" title="Link to this definition"></a></dt>
@@ -1211,13 +1277,20 @@ criterion per column.</p>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.ProfitGain">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">ProfitGain</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.ProfitGain" title="Link to this definition"></a></dt>
 <dd><p>Subtract the largest incoming gain from each item’s largest outgoing gain.</p>
-<p>See Garza-Fabre, Toscano Pulido and Coello Coello, Ranking Methods for Many-Objective
-Optimization (MICAI 2009).</p>
+<p>This is the PG rule in equation 7 of Zheng and Wang (SDS 2023).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023</p></li>
+<li><p>Garza-Fabre, Toscano Pulido and Coello Coello, Ranking Methods for
+Many-Objective Optimization (MICAI 2009).</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.ProfitGain.cpu_sort_algorithm">
 <span class="sig-name descname"><span class="pre">cpu_sort_algorithm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.ProfitGain.cpu_sort_algorithm" title="Link to this definition"></a></dt>
@@ -1351,8 +1424,7 @@ supported by the selected path. Default is None.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.LayeringRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">LayeringRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.LayeringRanking" title="Link to this definition"></a></dt>
 <dd><p>Rank candidates by successive layers of configured fitness values.</p>
-<p>Each layer selects minima over the configured distances. See Yuan, Xu and Wang, Evolutionary
-Many-Objective Optimization Using Ensemble Fitness Ranking (GECCO 2014).</p>
+<p>Each layer selects minima over the configured distances.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
@@ -1361,6 +1433,11 @@ Many-Objective Optimization Using Ensemble Fitness Ranking (GECCO 2014).</p>
 <dd class="field-even"><p><strong>ValueError</strong> – Fitness functions, their weights or distance parameters are invalid.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Yuan, Xu and Wang, Evolutionary Many-Objective Optimization Using Ensemble
+Fitness Ranking (GECCO 2014).</p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.LayeringRanking.uses_candidate_history">
 <span class="sig-name descname"><span class="pre">uses_candidate_history</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#mcreckit.model.pareto_sort.LayeringRanking.uses_candidate_history" title="Link to this definition"></a></dt>
@@ -1467,39 +1544,53 @@ supported by the selected path. Default is None.</p></li>
 <dl class="py class">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.PreferenceOrderRanking">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">PreferenceOrderRanking</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking" title="Link to this definition"></a></dt>
-<dd><p>Rank by leading criterion prefixes for compatibility with 1.0.0.</p>
-<p>See di Pierro, Khu and Savic, IEEE Transactions on Evolutionary Computation 11(1), 17-45
-(2007).</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>Known issue in MCRecKit 2.0.0. The implementation compares only leading prefixes, never
-uses the last criterion and requires a gap of at least one rating point. Results depend
-on criterion order and often tie. See CHANGELOG.md. Prefer FastNonDominatedSort or
-another method.</p>
-</div>
+<dd><p>Rank Pareto fronts and refine the first by preference order.</p>
+<p>This is the higher-is-better form of preference order ranking. The order of a
+first-front item is the smallest subset size for which the item stays nondominated on
+every subset. Later fronts retain layer order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
+<dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Fields and device. Use po_strategy
+“k” for order alone, or “k_z” (default) to refine eligible
+best-order ties by counting efficient subsets one size smaller.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – The strategy or a selected criterion is invalid.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>di Pierro, Khu and Savic (2007), IEEE Transactions on Evolutionary Computation
+11(1), 17-45.</p></li>
+</ul>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mcreckit.model.pareto_sort.PreferenceOrderRanking.uses_candidate_history">
+<span class="sig-name descname"><span class="pre">uses_candidate_history</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking.uses_candidate_history" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.PreferenceOrderRanking.is_efficient">
 <em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">is_efficient</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ratings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking.is_efficient" title="Link to this definition"></a></dt>
-<dd><p>Test whether a prefix weakly beats all rows with at least one unit gap.</p>
+<dd><p>Check whether a first-front row is efficient on every size-k subset.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>idx</strong> (<em>int</em>) – Zero-based row index of the candidate.</p></li>
-<li><p><strong>ratings</strong> (<em>torch.Tensor</em>) – Matrix of shape (candidates, criteria) for one group.</p></li>
-<li><p><strong>k</strong> (<em>int</em>) – Length of the leading prefix. The compatibility loop uses zero through the
-criterion count minus one.</p></li>
+<li><p><strong>idx</strong> (<em>int</em>) – Zero-based index in the supplied first front.</p></li>
+<li><p><strong>ratings</strong> (<em>torch.Tensor</em>) – First-front matrix of shape (items, criteria).</p></li>
+<li><p><strong>k</strong> (<em>int</em>) – Subset size from one through the number of criteria.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>True if all prefix comparisons pass and at least one gap reaches one.</p>
+<dd class="field-even"><p>Whether no other row dominates this item on any such subset.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>bool</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>ValueError</strong> – The subset size is outside its range.</p></li>
+<li><p><strong>IndexError</strong> – The item index is out of bounds.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -1507,17 +1598,19 @@ criterion count minus one.</p></li>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.PreferenceOrderRanking.cpu_sort_algorithm">
 <span class="sig-name descname"><span class="pre">cpu_sort_algorithm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking.cpu_sort_algorithm" title="Link to this definition"></a></dt>
-<dd><p>Rank by leading criterion prefixes for compatibility with 1.0.0.</p>
+<dd><p>Score one eligible candidate group on the CPU.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>criteria_ratings</strong> (<em>torch.Tensor</em>) – Criterion matrix of shape (rows, criteria) in
-configured field order.</p>
+<dd class="field-odd"><p><strong>criteria_ratings</strong> (<em>array-like</em>) – Matrix of items by selected criteria.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>One score per candidate in the supplied group.</p>
+<dd class="field-even"><p>Negative preference ranks in input order.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – The input lacks a criterion or contains non-finite ratings.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1525,53 +1618,51 @@ configured field order.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.PreferenceOrderRanking.sort_gpu">
 <span class="sig-name descname"><span class="pre">sort_gpu</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ratings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_items</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dominated_scores</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking.sort_gpu" title="Link to this definition"></a></dt>
-<dd><p>Evaluate consecutive user blocks using prefix comparisons.</p>
+<dd><p>Score complete equal-sized groups on the configured device.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>ratings</strong> (<em>torch.Tensor</em>) – Rating matrix of shape (rows, criteria) ordered by user.</p></li>
-<li><p><strong>num_items</strong> (<em>int</em>) – Positive number of candidates per complete contiguous user block.</p></li>
-<li><p><strong>dominated_scores</strong> (<em>array-like</em><em> or </em><em>None</em>) – Compatibility argument. Prefix comparisons ignore
-this vector. Default is None.</p></li>
+<li><p><strong>ratings</strong> (<em>array-like</em>) – Eligible ratings in user-major order.</p></li>
+<li><p><strong>num_items</strong> (<em>int</em>) – Positive number of items in each user group.</p></li>
+<li><p><strong>dominated_scores</strong> (<em>array-like</em><em> or </em><em>None</em>) – Unused. Local sorting is
+unsupported for this method. Default None.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Host scores in input order.</p>
+<dd class="field-even"><p>Negative ranks in input order on the host.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>numpy.ndarray</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – The item count is missing or the block layout is unsupported.</p>
+<dd class="field-even"><p><strong>ValueError</strong> – The shape, block size or ratings are invalid.</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.PreferenceOrderRanking.sort">
-<span class="sig-name descname"><span class="pre">sort</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">interaction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overall_ratings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dominated_scores</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking.sort" title="Link to this definition"></a></dt>
-<dd><p>Rank by leading criterion prefixes for compatibility with 1.0.0.</p>
+<span class="sig-name descname"><span class="pre">sort</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">interaction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overall_ratings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dominated_scores</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.PreferenceOrderRanking.sort" title="Link to this definition"></a></dt>
+<dd><p>Rank each user’s eligible items over the selected criteria.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>interaction</strong> (<em>Interaction</em>) – Aligned user and item rows with any required rating fields on
-the model device.</p></li>
-<li><p><strong>criteria_ratings</strong> (<em>torch.Tensor</em>) – Criterion matrix of shape (rows, criteria) in
-configured field order.</p></li>
-<li><p><strong>overall_ratings</strong> (<em>torch.Tensor</em>) – Reserved overall scores. This method uses criterion
-values only.</p></li>
-<li><p><strong>dominated_scores</strong> (<em>array-like</em><em> or </em><em>None</em>) – Compatibility argument. Prefix comparisons ignore
-this vector. Default is None.</p></li>
+<li><p><strong>interaction</strong> (<em>Interaction</em>) – Rows with aligned user and item IDs.</p></li>
+<li><p><strong>criteria_ratings</strong> (<em>torch.Tensor</em>) – Scores of shape (rows, criteria).</p></li>
+<li><p><strong>overall_ratings</strong> (<em>torch.Tensor</em><em> or </em><em>None</em>) – Unused. Default None.</p></li>
+<li><p><strong>dominated_scores</strong> (<em>torch.Tensor</em><em> or </em><em>None</em>) – Unused. A secondary sort
+operates over all eligible items of each user. Default None.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Scores in input order with larger values preferred.</p>
+<dd class="field-even"><p>Negative ranks on the configured device. Excluded
+slots contain zeros and must be masked by the caller.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>torch.Tensor</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – The interaction and score dimensions disagree.</p>
+<dd class="field-even"><p><strong>ValueError</strong> – Row counts differ or eligible ratings are invalid.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1582,13 +1673,22 @@ this vector. Default is None.</p></li>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.KDominance">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">KDominance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.KDominance" title="Link to this definition"></a></dt>
 <dd><p>Count nonidentical peers beaten on the required fraction of unequal criteria.</p>
-<p>The required fraction is one divided by one plus dominance_k. See Farina and Amato, IEEE
-Transactions on Systems, Man, and Cybernetics, Part A (2004).</p>
+<p>The required fraction is one divided by one plus <code class="docutils literal notranslate"><span class="pre">dominance_k</span></code>. Zheng and Wang
+(UMAP 2023) describe this relaxed Pareto rule for multi-criteria ranking.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+Modeling, Adaptation and Personalization (UMAP ‘23 Adjunct), 81-85.
+doi:10.1145/3563359.3597401</p></li>
+<li><p>Farina and Amato, IEEE Transactions on Systems, Man, and Cybernetics, Part A
+(2004).</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.KDominance.cpu_sort_algorithm">
 <span class="sig-name descname"><span class="pre">cpu_sort_algorithm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.KDominance.cpu_sort_algorithm" title="Link to this definition"></a></dt>
@@ -1613,14 +1713,22 @@ criterion per column.</p>
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.EpsilonDominance">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.pareto_sort.</span></span><span class="sig-name descname"><span class="pre">EpsilonDominance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.EpsilonDominance" title="Link to this definition"></a></dt>
 <dd><p>Count rows weakly dominated after scaling a candidate by one plus epsilon.</p>
-<p>A candidate dominates a row when every scaled rating reaches the corresponding unscaled
-rating. The comparison includes ties. See Laumanns et al., Evolutionary Computation 10(3),
-2002.</p>
+<p>A candidate dominates a row when every scaled rating reaches the corresponding
+unscaled rating. The comparison includes ties. Zheng and Wang (UMAP 2023) describe
+this relaxed Pareto rule for multi-criteria ranking.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="mcreckit.config.configurator.html#mcreckit.config.configurator.MCConfig" title="mcreckit.config.configurator.MCConfig"><em>MCConfig</em></a><em> or </em><em>dict</em>) – Resolved field names, model options and execution settings.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+Modeling, Adaptation and Personalization (UMAP ‘23 Adjunct), 81-85.
+doi:10.1145/3563359.3597401</p></li>
+<li><p>Laumanns et al., Evolutionary Computation 10(3), 2002.</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.pareto_sort.EpsilonDominance.cpu_sort_algorithm">
 <span class="sig-name descname"><span class="pre">cpu_sort_algorithm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">criteria_ratings</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.pareto_sort.EpsilonDominance.cpu_sort_algorithm" title="Link to this definition"></a></dt>

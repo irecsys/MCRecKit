@@ -1167,6 +1167,11 @@ class CriteriaRPTrainer(_CompositeCheckpointGuard, MultiCriteriaTrainer):
                 print(best_valid_result)
 
         self.model.trained_weights = self.trained_model_weights
+        if self.model.general_model_name == 'AE':
+            self.model.trained_histories = {
+                label: copy.deepcopy(model.other_parameter())
+                for label, model in self.general_model.items()
+            }
 
 
         return best_result_criteria

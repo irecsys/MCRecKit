@@ -7,7 +7,7 @@ project = 'MCRecKit'
 author = 'Yong Zheng, David Xuejun Wang and Qin Ruan'
 copyright = "2024 Yong Zheng"
 html_permalinks_icon = "#"
-release = version = '2.0.0'
+release = version = '2.1.0'
 language = 'en'
 extensions = ['sphinx.ext.autodoc', 'sphinx.ext.napoleon']
 autodoc_member_order = 'bysource'

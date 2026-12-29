@@ -1,5 +1,5 @@
 """Approved cold protocol contracts; no recommendation-performance assertions."""
-from conftest import case
+from conftest import DATASETS, case
 import copy
 import pickle
 from dataclasses import FrozenInstanceError
@@ -44,7 +44,7 @@ def four_pairs():
                         'rating': torch.tensor([5., 5., 5., 5.])})
 
 
-@pytest.mark.parametrize('dataset', ['itm', 'opentable', 'yahoo13'])
+@pytest.mark.parametrize('dataset', DATASETS)
 @pytest.mark.parametrize('model', ['CombRP_Ind_NeuMF', 'CombRP_MONeuMF', 'CriteriaSort', 'mct', 'omo'])
 def test_unsupported_combination_is_config_level_before_any_training(dataset, model):
     with pytest.raises(ValueError, match='Unsupported combination.*fill_overall.*mean_fallback') as error:

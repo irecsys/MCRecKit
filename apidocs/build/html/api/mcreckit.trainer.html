@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>mcreckit.trainer — MCRecKit 2.0.0</title>
+  <title>mcreckit.trainer — MCRecKit 2.1.0</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
@@ -40,7 +40,7 @@
 <body>
 <div class="shell">
   <aside aria-label="Module navigation">
-    <a class="brand" href="../index.html">MCRecKit 2.0.0</a>
+    <a class="brand" href="../index.html">MCRecKit 2.1.0</a>
     <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="run_config.html">run_config</a></li>
@@ -58,6 +58,8 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.html">mcreckit.model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.html">mcreckit.model.general_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.ae.html">mcreckit.model.general_recommender.ae</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
@@ -78,10 +80,12 @@
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.user_rating_dataloader.html">mcreckit.data.dataloader.user_rating_dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.positive_loo.html">mcreckit.data.dataset.positive_loo</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.utils.html">mcreckit.data.utils</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.html">mcreckit.sampler</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
@@ -89,6 +93,7 @@
 <p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.ae_trainer.html">mcreckit.trainer.ae_trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.evaluator.html">mcreckit.evaluator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
@@ -128,12 +133,13 @@
 <p>Expose trainers for individual predictors and composite recommenders.</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="mcreckit.trainer.trainer.html#module-mcreckit.trainer.trainer" title="mcreckit.trainer.trainer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">mcreckit.trainer.trainer</span></code></a></p></li>
+<li><p><a class="reference internal" href="mcreckit.trainer.ae_trainer.html#module-mcreckit.trainer.ae_trainer" title="mcreckit.trainer.ae_trainer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">mcreckit.trainer.ae_trainer</span></code></a></p></li>
 </ul>
 </section>
 </article>
     <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="mcreckit.sampler.sampler.html" class="btn btn-neutral float-left" title="mcreckit.sampler.sampler" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="mcreckit.trainer.trainer.html" class="btn btn-neutral float-right" title="mcreckit.trainer.trainer" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="mcreckit.trainer.ae_trainer.html" class="btn btn-neutral float-right" title="mcreckit.trainer.ae_trainer" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

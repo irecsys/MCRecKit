@@ -164,6 +164,9 @@ def test_selected_criteria_identity_tracks_authoritative_states_not_swapping_wor
     after = selected_bundle(t)
     assert after['root']['parameters'] == before['root']['parameters']
     assert after['root']['runtime_state_dict'] != before['root']['runtime_state_dict']
+    model.trained_histories['c1']['matrix'][0] += 1
+    assert selected_bundle(t)['root']['parameters'] != before['root']['parameters']
+    model.trained_histories['c1']['matrix'][0] -= 1
     model.trained_weights['c1']['weight'][0, 0] = 3
     assert selected_bundle(t)['root']['parameters'] != before['root']['parameters']
 

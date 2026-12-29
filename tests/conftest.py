@@ -9,8 +9,8 @@ from mcreckit.config.v2 import resolve
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 RUN = ROOT / 'config/run'
-DATASETS = ('itm', 'opentable', 'yahoo13')
-EXAMPLES = ('IndNeuMF', 'MONeuMF', 'MCTF', 'OMO', 'Hybrid', 'CriteriaSort', 'CriteriaSort_Relaxed')
+DATASETS = ('itm', 'opentable', 'opentable2', 'yahoo13')
+EXAMPLES = ('IndAE', 'IndNeuMF', 'MONeuMF', 'MCTF', 'OMO', 'Hybrid', 'CriteriaSort', 'CriteriaSort_Relaxed')
 
 
 @pytest.fixture(scope='session', autouse=True)
@@ -45,7 +45,7 @@ def runtime_cwd(tmp_path, monkeypatch):
 
 
 def recipe(model, dataset='itm'):
-    name = {'mct': 'MCTF', 'omo': 'OMO', 'CombRP_Ind_NeuMF': 'IndNeuMF', 'CombRP_MONeuMF': 'MONeuMF'}.get(model, model)
+    name = {'CombRP_Ind_AE': 'IndAE', 'mct': 'MCTF', 'omo': 'OMO', 'CombRP_Ind_NeuMF': 'IndNeuMF', 'CombRP_MONeuMF': 'MONeuMF'}.get(model, model)
     native = resolve(RUN / f'{dataset}_{name}.yaml', overrides={'system.use_gpu': False}).native
     native.update(use_tensorboard=False, epochs=1)
     native['eval_args']['split']['parallel'] = False

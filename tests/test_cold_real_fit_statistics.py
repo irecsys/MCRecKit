@@ -16,4 +16,4 @@ def test_clean_fit_is_disjoint_and_contains_unique_pairs(dataset):
     fit = pairs(train)
     assert len(fit) == len(set(fit))
     assert set(fit).isdisjoint(pairs(valid) + pairs(test))
-    assert len(fit) == {'itm': 3447, 'opentable': 4201, 'yahoo13': 45698}[dataset]
+    assert len(fit) == {'itm': 3447, 'opentable': 4201, 'opentable2': 4201, 'yahoo13': 45698}[dataset]

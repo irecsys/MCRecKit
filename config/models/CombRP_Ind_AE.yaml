@@ -1,0 +1,201 @@
+# Fit one autoencoder per criterion and one OverallRP shared by all users.
+# Reference: Batmaz Z., Kaleli C. (2019). AE-MCCF: An autoencoder-based multi-criteria recommendation algorithm. Arabian Journal for Science and Engineering, 44, 9235-9247. doi:10.1007/s13369-019-03946-z
+# This recipe adapts the reconstruction stage. The paper fits an aggregation network per user.
+# Fixed combiner for this recipe.
+# Default here is CombRP.
+model: CombRP
+# Disable negative sampling for explicit ratings. Only null.
+# Default here is null.
+neg_sampling: null
+# Default optimizer inherited by the two stages. Use adam.
+# Default here is adam.
+learner: adam
+# Required independent predictor settings. Defaults follow.
+# Default here is the mapping below.
+criteria_model:
+  # Fixed wrapper that fits a predictor for each field.
+  # Default here is CriteriaRP.
+  model: CriteriaRP
+  # Fixed local rating reconstruction model.
+  # Default here is AE.
+  GENERAL_MODEL: AE
+  # direct maps the bottleneck to items; mirror reverses the hidden widths.
+  # Default here is direct.
+  decoder: direct
+  # Hidden activation: identity, sigmoid, tanh, relu or elu.
+  # Default here is sigmoid.
+  actfun_hidden: sigmoid
+  # Reconstruction activation: identity, sigmoid, tanh, relu or elu.
+  # Default here is elu.
+  actfun_output: elu
+  # Positive finite scale for negative ELU values.
+  # Default here is 1.0.
+  elu_alpha: 1.0
+  # Estimate full SSE. observed_mean divides batch SSE by observation count.
+  # Default here is paper_sum.
+  loss_reduction: paper_sum
+  # Only supported penalty scope. Exclude biases.
+  # Default here is all_linear_weights.
+  reg_scope: all_linear_weights
+  # Nonnegative finite squared-weight penalty. Independent of Adam decay.
+  # Default here is 0.001.
+  reg_weight: 0.001
+  # Finite lower weight bound below init_uniform_high.
+  # Default here is -0.05.
+  init_uniform_low: -0.05
+  # Finite upper weight bound above init_uniform_low.
+  # Default here is 0.05.
+  init_uniform_high: 0.05
+  # Finite starting bias for all linear layers.
+  # Default here is 1.0.
+  bias_init: 1.0
+  # Average repeated training pairs after cleaning. Only mean.
+  # Default here is mean.
+  duplicate_policy: mean
+  # Train criteria serially. Only false.
+  # Default here is false.
+  parallel: false
+  # No sampled negatives. Only null.
+  # Default here is null.
+  neg_sampling: null
+  # Only Adam is supported for this stage.
+  # Default here is adam.
+  learner: adam
+  # Nonnegative Adam decay. Leave at zero to avoid a second penalty.
+  # Default here is 0.0.
+  weight_decay: 0.0
+  # Positive Adam step size.
+  # Default here is 0.001.
+  learning_rate: 0.001
+  # Positive denominator stabilizer.
+  # Default here is 1.0e-07.
+  adam_eps: 1.0e-07
+  # Two exponential decay rates, each in [0, 1).
+  # Default here is [0.9, 0.999].
+  adam_betas: [0.9, 0.999]
+  # true enables the maximum second-moment variant, false uses Adam.
+  # Default here is false.
+  amsgrad: false
+  # Criterion-level validation defaults. Select RMSE for early stopping.
+  # Default here is the mapping below.
+  validation:
+    # Positive reporting cutoffs. They do not select the RMSE epoch.
+    # Default here is [10, 20, 30, 40, 50].
+    topk: [10, 20, 30, 40, 50]
+    # Error and discrimination reports. AUC needs both classes.
+    # Default here is [RMSE, MAE, AUC].
+    metrics: [RMSE, MAE, AUC]
+    # Select the lowest validation error.
+    # Default here is RMSE.
+    valid_metric: RMSE
+# Required shared regressor settings. Defaults follow.
+# Default here is the mapping below.
+overall_model:
+  # Fixed shared aggregation model.
+  # Default here is OverallRP.
+  model: OverallRP
+  # Zero uses continuous inputs. Positive widths use discrete embedding indices.
+  # Default here is 0.
+  mlp_embedding_size: 0
+  # Positive hidden widths in forward order.
+  # Default here is [256, 128, 64].
+  mlp_hidden_size: [256, 128, 64]
+  # Fraction dropped during training, in [0, 1).
+  # Default here is 0.3.
+  dropout_prob: 0.3
+  # Explicit target regression. Only null.
+  # Default here is null.
+  neg_sampling: null
+  # Reference optimizer for fitting overall ratings. Options include adam, adagrad, sgd and rmsprop.
+  # Default here is adam.
+  learner: adam
+  # Overall regression validation defaults. Select RMSE for early stopping.
+  # Default here is the mapping below.
+  validation:
+    # Positive cutoffs retained for reporting.
+    # Default here is [10, 20, 30, 40, 50].
+    topk: [10, 20, 30, 40, 50]
+    # Rating errors and binary discrimination.
+    # Default here is [RMSE, MAE, AUC].
+    metrics: [RMSE, MAE, AUC]
+    # Minimize RMSE for early stopping.
+    # Default here is RMSE.
+    valid_metric: RMSE
+# The bundled datasets provide criteria_model.encoder_hidden_size.
+# For these defaults, m is the full dataset's distinct item count excluding
+# padding ID 0. Each layer uses the same m. MCRecKit rounds each width up:
+# [ceil(m/5), ceil(m/8), ceil(m/10), ceil(m/12)].
+# For any other dataset, supply a nonempty list of positive integer widths
+# in the run file's overrides. For example, with 100 distinct items:
+# overrides:
+#   model.criteria_model.encoder_hidden_size: [20, 13, 10, 9]
+# Also set the user batch in train.yaml or use train.ae_user_batch_size.<name>.
+# See docs/DATASETS.md for the other required model overrides.
+# Default here is the mapping below.
+dataset_overrides:
+  # Defaults for the application ratings dataset.
+  # Default here is the mapping below.
+  itm:
+    # Nonnegative inherited Adam decay.
+    # Default here is 1.0e-05.
+    weight_decay: 1.0e-05
+    # ITM-specific encoder.
+    # Default here is the mapping below.
+    criteria_model:
+      # Positive widths from the first layer to the bottleneck.
+      # Default here is [14, 9, 7, 6].
+      encoder_hidden_size: [14, 9, 7, 6]
+    # ITM-specific regressor.
+    # Default here is the mapping below.
+    overall_model:
+      # Nonnegative Adam decay.
+      # Default here is 1.0e-05.
+      weight_decay: 1.0e-05
+      # Positive step size.
+      # Default here is 0.001.
+      learning_rate: 0.001
+  # Restaurant data in the original public file.
+  # Default here is the mapping below.
+  opentable:
+    # Restaurant-specific encoder.
+    # Default here is the mapping below.
+    criteria_model:
+      # Positive hidden widths in forward order.
+      # Default here is [19, 12, 10, 8].
+      encoder_hidden_size: [19, 12, 10, 8]
+    # Restaurant-specific regressor.
+    # Default here is the mapping below.
+    overall_model:
+      # Positive step size.
+      # Default here is 0.01.
+      learning_rate: 0.01
+  # Restaurant data with one row per user and restaurant.
+  # Default here is the mapping below.
+  opentable2:
+    # Restaurant-specific encoder.
+    # Default here is the mapping below.
+    criteria_model:
+      # Positive hidden widths in forward order.
+      # Default here is [19, 12, 10, 8].
+      encoder_hidden_size: [19, 12, 10, 8]
+    # Restaurant-specific regressor.
+    # Default here is the mapping below.
+    overall_model:
+      # Positive step size.
+      # Default here is 0.01.
+      learning_rate: 0.01
+  # Movie ratings on a 1 to 13 scale.
+  # Default here is the mapping below.
+  yahoo13:
+    # Movie-specific encoder.
+    # Default here is the mapping below.
+    criteria_model:
+      # Positive hidden widths in forward order.
+      # Default here is [196, 122, 98, 82].
+      encoder_hidden_size: [196, 122, 98, 82]
+    # Movie-specific regressor.
+    # Default here is the mapping below.
+    overall_model:
+      # Positive step size.
+      # Default here is 0.001.
+      learning_rate: 0.001

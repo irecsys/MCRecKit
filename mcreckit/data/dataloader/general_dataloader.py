@@ -11,6 +11,10 @@ from recbole.data import FullSortEvalDataLoader, Interaction
 class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
     """Build user histories and positive item lists from labeled interactions.
 
+    A leave-one-out validation dataset retains all rows for rating and
+    criterion predictors. Only its designated positive targets participate
+    in ranking. A rating-only row is neither a target nor training history.
+
     Args:
         config (MCConfig or dict): Resolved field names, model options and execution settings.
         dataset (Dataset): Initialized interaction dataset with shared ID mappings.
@@ -29,6 +33,10 @@ class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
         super().__init__(config, dataset, sampler, shuffle=shuffle)
         self.label_field = config['RATING_FIELD']
         self.threshold = config['threshold'][self.label_field]
+        targets = getattr(dataset, '_topn_validation_items', None)
+        if self.label_field not in dataset.inter_feat and targets is not None:
+            self.label_field = dataset.label_field
+            self.threshold = 1
 
         # overwrite the assignment for self.uid2positive_item[uid], self.uid2items_num[uid], self.uid2history_item[uid]
         # with predefined threshold of label value as positive or negative label
@@ -59,8 +67,11 @@ class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
                     self.uid_list.append(uid)
                     positive_item = set()
                     negative_item = set()
-                # Treat rating >= threshold as positive to match dataset threshold semantics.
-                if rating >= self.threshold:
+                # Never promote a second, rating-only draw to a ranking target,
+                # even if its rating reaches the threshold. Both types of
+                # validation rows stay out of the FIT history for this user.
+                relevant = rating >= self.threshold if targets is None else targets.get(uid) == iid
+                if relevant:
                     positive_item.add(iid)  # add item id from valid/testing data set
                 else:
                     negative_item.add(iid)
@@ -91,6 +102,6 @@ class LabeledRankingEvalDataLoader(FullSortEvalDataLoader):
             self.user_df = dataset.join(Interaction({self.uid_field: self.uid_list}))
 
     def _remove_negative_item(self, uid, negative_item):
-        """Remove below-threshold items from the exclusion history."""
+        """Keep non-target items from the current split out of the exclusion history."""
         if not self.uid2history_item[uid] is None and len(negative_item) > 0:
             self.uid2history_item[uid] = torch.tensor(list(set(self.uid2history_item[uid].numpy()) - negative_item))

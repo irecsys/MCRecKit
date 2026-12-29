@@ -1,5 +1,5 @@
 """actual NeuMF loss must use the criterion, not the overall rating."""
-from conftest import case
+from conftest import DATASETS, case
 import copy
 
 import pytest
@@ -16,7 +16,7 @@ class Dataset:
     def num(self, field):return 4
 
 
-@pytest.mark.parametrize('template', ['itm','opentable','yahoo13'])
+@pytest.mark.parametrize('template', DATASETS)
 def test_each_neumf_criterion_loss_reads_its_own_rating_field(tmp_path, template):
     parent=case('IndNeuMF',template,config_dict={
         'use_gpu':False,'use_tensorboard':False,'checkpoint_dir':str(tmp_path)})

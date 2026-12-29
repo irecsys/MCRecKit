@@ -17,8 +17,9 @@ from mcreckit.utils.checkpoint_io import primitive_config
 class MCTF(MultiCriteriaRecommender):
     """Factorize user, item and rating-type interactions with overall rating first.
 
-    The objective follows Hong and Jung. One positive integer sets the rank of the user, item
-    and rating-type factors. Use SGD and a strictly positive initialization scale.
+    The tensor objective follows Hong and Jung (2021). One positive integer sets the rank
+    of the user, item and rating-type factors. Use SGD and a strictly positive
+    initialization scale.
 
     Args:
         config (MCConfig): One positive latent dimension for all three axes, observed rating
@@ -31,6 +32,11 @@ class MCTF(MultiCriteriaRecommender):
     Raises:
         ValueError: The observation domain, ranks, optimizer or factor settings are
             incompatible.
+
+    References:
+        - Hong M., Jung J. J. (2021). Multi-criteria tensor model for tourism recommender
+          systems. Expert Systems with Applications, 170, 114537.
+          doi:10.1016/j.eswa.2020.114537
     """
     type = MCModelType.MULTICRITERIA
     semantic_version = 'MCRecKit.MCTF.MCTu-C0R.recipeB.global_sgd.v1'

@@ -18,9 +18,14 @@ from recbole.utils import init_seed
 class CriteriaSort(MultiCriteriaRecommender):
     """Rank eligible items per user using a configured multi-criteria sorter.
 
-    The evaluator supplies user history. Padding and excluded items are removed before sorting.
-    Zheng and Wang describe primary ranking, relaxed Pareto ranking and subsorting
-    (arXiv:2306.11233).
+    Zheng and Wang (2022) introduced the multi-criteria ranking framework (MCRank). Their
+    UMAP 2023 paper describes relaxed Pareto ranking with ``KDominance``,
+    ``EpsilonDominance`` and the g-dominance rule set by ``error_margin``. Their M-PREF
+    2023 paper describes how ``sub_sort`` breaks ties. Their SDS 2023 study compares
+    other preference ordering methods.
+
+    The evaluator supplies user history. Padding and excluded items are removed before
+    sorting.
 
     Args:
         config (MCConfig or dict): Criterion predictor, sorting_algorithm, optional sub_sort and
@@ -32,6 +37,20 @@ class CriteriaSort(MultiCriteriaRecommender):
 
     Raises:
         ValueError: OverallRatingRanking lacks an overall model.
+
+    References:
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
+        - Zheng Y., Wang D. X. (2023). Multi-criteria ranking by using relaxed Pareto
+          ranking methods. Adjunct Proceedings of the 31st ACM Conference on User
+          Modeling, Adaptation and Personalization (UMAP '23 Adjunct), 81-85.
+          doi:10.1145/3563359.3597401
+        - Zheng Y., Wang D. X. (2023). Hybrid multi-criteria preference ranking by
+          subsorting. The Multidisciplinary Workshop on Advances in Preference Handling
+          (M-PREF) at IJCAI 2023. arXiv:2306.11233
+        - Zheng Y., Wang D. X. (2023). A comparative study of preference ordering methods
+          for multi-criteria ranking. Proceedings of the 10th IEEE Swiss Conference on
+          Data Science (SDS 2023), 108-111. doi:10.1109/SDS57534.2023.00023
     """
 
     def __init__(self, config, dataset):

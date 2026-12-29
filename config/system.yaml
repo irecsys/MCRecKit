@@ -1,6 +1,7 @@
 # Select random seeds, execution resources and output options.
-# Set the random seed. Use an integer from 0 through 4294967295 for NumPy and leave room for
-# split retries. Default here is 2024.
+# Set the training seed. Use an integer from 0 through 4294967295 for NumPy and leave
+# room for two CV retries. Default here is 2024. To vary training without changing the
+# partitions, set run.split.seed separately. See docs/VALIDATION.md.
 seed: 2024
 # Require reproducible seeding. Only true is supported. Device kernels can still give
 # different results. Default here is true.

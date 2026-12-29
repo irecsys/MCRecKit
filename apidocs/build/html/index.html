@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MCRecKit 2.0.0 — MCRecKit 2.0.0</title>
+  <title>MCRecKit 2.1.0 — MCRecKit 2.1.0</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
@@ -40,7 +40,7 @@
 <body>
 <div class="shell">
   <aside aria-label="Module navigation">
-    <a class="brand" href="#">MCRecKit 2.0.0</a>
+    <a class="brand" href="#">MCRecKit 2.1.0</a>
     <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="api/run_config.html">run_config</a></li>
@@ -58,6 +58,8 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.html">mcreckit.model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.general_recommender.html">mcreckit.model.general_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.general_recommender.ae.html">mcreckit.model.general_recommender.ae</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
@@ -78,10 +80,12 @@
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.user_rating_dataloader.html">mcreckit.data.dataloader.user_rating_dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.positive_loo.html">mcreckit.data.dataset.positive_loo</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.utils.html">mcreckit.data.utils</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.html">mcreckit.sampler</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
@@ -89,6 +93,7 @@
 <p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.ae_trainer.html">mcreckit.trainer.ae_trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.evaluator.html">mcreckit.evaluator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
@@ -117,14 +122,14 @@
     <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">MCRecKit 2.0.0</li>
+      <li class="breadcrumb-item active">MCRecKit 2.1.0</li>
       <li class="wy-breadcrumbs-aside">
       </li>
   </ul>
   <hr/>
 </div>
-    <article><section id="mcreckit-2-0-0">
-<h1>MCRecKit 2.0.0<a class="headerlink" href="#mcreckit-2-0-0" title="Link to this heading"></a></h1>
+    <article><section id="mcreckit-2-1-0">
+<h1>MCRecKit 2.1.0<a class="headerlink" href="#mcreckit-2-1-0" title="Link to this heading"></a></h1>
 <section id="multi-criteria-recommendations">
 <h2>Multi-criteria recommendations<a class="headerlink" href="#multi-criteria-recommendations" title="Link to this heading"></a></h2>
 <p>Start with a run descriptor under <code class="docutils literal notranslate"><span class="pre">config/run/</span></code>. Use
@@ -139,8 +144,7 @@ print(spec.native["model"])
 print(spec.effective_schedule)
 </pre></div>
 </div>
-<p>For command line usage, start with <a class="reference internal" href="api/run_config.html#module-run_config" title="run_config"><code class="xref py py-mod docutils literal notranslate"><span class="pre">run_config</span></code></a>. For the nine
-model classes, see the prediction and ranking reference below.
+<p>For command line usage, start with <a class="reference internal" href="api/run_config.html#module-run_config" title="run_config"><code class="xref py py-mod docutils literal notranslate"><span class="pre">run_config</span></code></a>. For the model classes and the IndAE predictor, see the prediction and ranking reference below.
 The data modules describe preprocessing and fold construction.
 The evaluation modules expose the relevance rule and candidate order.</p>
 <div class="toctree-wrapper compound">
@@ -163,6 +167,8 @@ The evaluation modules expose the relevance rule and candidate order.</p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.html">mcreckit.model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.general_recommender.html">mcreckit.model.general_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.general_recommender.ae.html">mcreckit.model.general_recommender.ae</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
@@ -185,10 +191,12 @@ The evaluation modules expose the relevance rule and candidate order.</p>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataloader.user_rating_dataloader.html">mcreckit.data.dataloader.user_rating_dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.dataset.positive_loo.html">mcreckit.data.dataset.positive_loo</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.data.utils.html">mcreckit.data.utils</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.html">mcreckit.sampler</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
@@ -198,6 +206,7 @@ The evaluation modules expose the relevance rule and candidate order.</p>
 <p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.ae_trainer.html">mcreckit.trainer.ae_trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.evaluator.html">mcreckit.evaluator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>

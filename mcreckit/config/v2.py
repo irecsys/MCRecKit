@@ -9,18 +9,67 @@ from pathlib import Path
 
 import yaml
 
+from .cv import SPLIT_OPTIONS, validate_cv_protocol
+
 SCHEMA = 'MCRecKit.config.v2'
 SCHEDULE = ('epochs', 'train_batch_size', 'stopping_step', 'eval_step')
-MODELS = {'CombRP_Ind_NeuMF': 'CombRP',
+MODELS = {'CombRP_Ind_AE': 'CombRP',
+ 'CombRP_Ind_NeuMF': 'CombRP',
  'CombRP_MONeuMF': 'CombRP',
  'CriteriaSort': 'CriteriaSort',
  'HybridRP': 'HybridRP',
  'MCTF': 'MCTF',
  'OMOMany': 'OMOMany'}
-COMPONENT_IDENTITIES = {'CombRP_Ind_NeuMF': {'criteria_model': {'model': 'CriteriaRP'}, 'overall_model': {'model': 'OverallRP'}},
+COMPONENT_IDENTITIES = {
+ 'CombRP_Ind_AE': {'criteria_model': {'model': 'CriteriaRP', 'GENERAL_MODEL': 'AE'},
+                   'overall_model': {'model': 'OverallRP'}},
+ 'CombRP_Ind_NeuMF': {'criteria_model': {'model': 'CriteriaRP'}, 'overall_model': {'model': 'OverallRP'}},
  'CombRP_MONeuMF': {'criteria_model': {'model': 'MONeuMF'}, 'overall_model': {'model': 'OverallRP'}},
  'CriteriaSort': {'criteria_model': {'model': 'MONeuMF'}}}
-MODEL_KEYSETS = {'CombRP_Ind_NeuMF': {'': ['clip_grad_norm',
+MODEL_KEYSETS = {
+ 'CombRP_Ind_AE': {'': ['clip_grad_norm',
+                        'criteria_model',
+                        'learner',
+                        'model',
+                        'neg_sampling',
+                        'overall_model',
+                        'validation',
+                        'weight_decay'],
+                   'criteria_model': ['GENERAL_MODEL',
+                                      'actfun_hidden',
+                                      'actfun_output',
+                                      'adam_betas',
+                                      'adam_eps',
+                                      'amsgrad',
+                                      'bias_init',
+                                      'clip_grad_norm',
+                                      'decoder',
+                                      'duplicate_policy',
+                                      'elu_alpha',
+                                      'encoder_hidden_size',
+                                      'init_uniform_high',
+                                      'init_uniform_low',
+                                      'learner',
+                                      'learning_rate',
+                                      'loss_reduction',
+                                      'model',
+                                      'neg_sampling',
+                                      'parallel',
+                                      'reg_scope',
+                                      'reg_weight',
+                                      'validation',
+                                      'weight_decay'],
+                   'overall_model': ['clip_grad_norm',
+                                     'dropout_prob',
+                                     'learner',
+                                     'learning_rate',
+                                     'mlp_embedding_size',
+                                     'mlp_hidden_size',
+                                     'model',
+                                     'neg_sampling',
+                                     'validation',
+                                     'weight_decay']},
+ 'CombRP_Ind_NeuMF': {'': ['clip_grad_norm',
                            'criteria_model',
                            'learner',
                            'model',
@@ -103,6 +152,7 @@ MODEL_KEYSETS = {'CombRP_Ind_NeuMF': {'': ['clip_grad_norm',
                        'neg_sampling',
                        'sorting_algorithm',
                        'sub_sort',
+                       'po_strategy',
                        'validation',
                        'weight_decay',
                        'epsilon',
@@ -389,6 +439,11 @@ def _validate_options(model, data):
     if type(model.get('local_sort', False)) is not bool:
         raise ValueError('local_sort must be boolean')
     active = {primary, sub}
+    if 'PreferenceOrderRanking' in active:
+        if model.setdefault('po_strategy', 'k_z') not in ('k', 'k_z'):
+            raise ValueError('po_strategy must be k or k_z')
+    elif 'po_strategy' in model:
+        raise ValueError('po_strategy requires PreferenceOrderRanking as primary or secondary sort')
     if 'OverallRatingRanking' in active:
         if (model.get('overall_model') or {}).get('model') != 'OverallRP':
             raise ValueError('OverallRatingRanking requires overall_model with model OverallRP')
@@ -433,7 +488,29 @@ def _validate_options(model, data):
                 raise ValueError('Invalid fitness weight, p or theta')
 
 
-def _assemble(owners):
+def _check_recipe_fields(model, presets, dataset, prefix):
+    """Require explicit values for recipe settings supplied only by dataset presets."""
+    def leaves(node, path=''):
+        """Yield dotted leaf names without splitting lists of widths or weights."""
+        for key, value in node.items():
+            if isinstance(value, dict):
+                yield from leaves(value, path + key + '.')
+            elif value is not None:
+                yield path + key
+
+    required = {key for preset in presets.values() for key in leaves(preset)}
+    # Named presets may omit weight decay to inherit the optimizer default.
+    # A new dataset without a preset must make this choice explicitly.
+    if dataset in presets:
+        required = {key for key in required if key.split('.')[-1] != 'weight_decay'}
+    missing = sorted(required.difference(leaves(model)))
+    if missing:
+        fields = ', '.join(f'{prefix}.{key}: <value>' for key in missing)
+        raise ValueError(f'Missing recipe settings for dataset {dataset}. Set these keys '
+                         f'under overrides in the run file: {fields}')
+
+
+def _assemble(owners, datasets, presets, prefix):
     """Combine resolved documents into native fields and an effective schedule."""
     from .fields import DATA, SYSTEM
     run = copy.deepcopy(owners['run']); _unknown(run, RUN_KEYS, 'run')
@@ -443,8 +520,9 @@ def _assemble(owners):
     if 'training' in system:
         raise ValueError('training policy belongs to train.yaml, not system.yaml')
     if 'train' in owners:
-        defaults = gradient_schedule_defaults(owners['train'], algorithm, run['dataset'])
+        defaults = gradient_schedule_defaults(owners['train'], algorithm, run['dataset'], datasets)
         run['training'] = _deep(defaults, run.get('training', {}))
+    _check_recipe_fields(model, presets, run['dataset'], prefix)
     if owners.get('experiment'):
         from .experiment import root_validation_fields
         final['valid_metric'] = root_validation_fields(
@@ -461,8 +539,14 @@ def _assemble(owners):
     if 'seed' in system:
         run.setdefault('seed', system.pop('seed'))
     run['runtime'] = _deep(system.pop('runtime', {}), run.get('runtime', {}))
-    run['split'] = _deep(owners.get('experiment', {}).get('split', {}), run.get('split', {}))
-
+    shared_split = _mapping(owners.get('experiment', {}).get('split', {}), 'protocol.split')
+    run_split = _mapping(run.get('split', {}), 'run.split')
+    run['split'] = _deep(shared_split, run_split)
+    # The shared ratio default also applies to files that predate this option.
+    # Do not turn it into a request for inner validation on a holdout or legacy
+    # run. An explicit run value must still pass the protocol checks below.
+    if 'valid_strategy' not in run_split and run['split'].get('valid_strategy') == 'ratio':
+        del run['split']['valid_strategy']
 
     _unknown(system, SYSTEM - DERIVED, 'system')
     for field in ('checkpoint_dir', 'dataset_save_path', 'dataloaders_save_path'):
@@ -491,6 +575,12 @@ def _assemble(owners):
         raise ValueError('Unknown evaluation task')
     if required_final - set(final):
         raise ValueError('V2 missing explicit final evaluation field: ' + str(sorted(required_final-set(final))))
+    criteria = model.get('criteria_model', {})
+    if criteria.get('GENERAL_MODEL') == 'AE' and algorithm != 'CombRP_Ind_AE':
+        raise ValueError('Select the CombRP_Ind_AE recipe for the AE predictor')
+    if algorithm == 'CombRP_Ind_AE':
+        if criteria.get('learner') != 'adam' or criteria.get('neg_sampling') is not None:
+            raise ValueError('AE requires Adam and no negative sampling')
     _validate_options(model, data)
     _model(model, algorithm=algorithm)
     if model.get('model') != MODELS[algorithm]:
@@ -512,7 +602,8 @@ def _assemble(owners):
     if not isinstance(data.get('MULTI_LABEL_FIELD'), list) or not data['MULTI_LABEL_FIELD'] or len(set([data.get('LABEL_FIELD'), *data['MULTI_LABEL_FIELD']])) != len(data['MULTI_LABEL_FIELD']) + 1:
         raise ValueError('V2 invalid canonical rating field order')
     split = run.get('split', {}); runtime = run.get('runtime', {})
-    _unknown(split, {'type', 'folds', 'ratios', 'protocol', 'valid_ratio', 'group_by', 'order'}, 'run.split')
+    _unknown(split, {'type', 'folds', 'ratios', 'protocol', 'valid_ratio', 'group_by', 'order',
+                     *SPLIT_OPTIONS}, 'run.split')
     _unknown(runtime, {'cv_parallel', 'num_processes'}, 'run.runtime')
     if split.get('type') in ('LS', 'leave_one_out', 'ls'):
         unsupported('Leave-one-out splitting')
@@ -534,6 +625,9 @@ def _assemble(owners):
         raise ValueError('V2 unknown split type')
 
 
+    # Keep split controls together so that every component inherits the same
+    # evaluation settings without overwriting its training seed.
+    split_args.update({key: split[key] for key in SPLIT_OPTIONS if key in split})
     if 'reproducibility' in run and run['reproducibility'] is not True:
         raise ValueError('V2 current workflow has fixed reproducible seeding; False is not an effective toggle')
     if type(runtime.get('cv_parallel', False)) is not bool or type(runtime.get('num_processes', 1)) is not int or runtime.get('num_processes', 1) < 1:
@@ -548,6 +642,13 @@ def _assemble(owners):
                  'cv_valid_ratio': split['valid_ratio'],
                  'eval_args': {'split': split_args, 'group_by': split['group_by'],
                                'order': split['order'], 'mode': final['mode']}})
+    if any(key in split for key in SPLIT_OPTIONS):
+        validate_cv_protocol(root)
+        # The historical native configuration has no strategy key.
+        if split_args.get('valid_strategy') == 'ratio':
+            del split_args['valid_strategy']
+        elif split_args.get('valid_strategy') == 'positive_loo':
+            split_args.setdefault('loo_cold_policy', 'keep')
     if 'reproducibility' in run:
         root['reproducibility'] = run['reproducibility']
     if expected_roles:
@@ -602,6 +703,12 @@ class ResolvedV2:
 
 def resolve(path, loader=yaml.SafeLoader, overrides=None):
     """Load a run, expand referenced model recipes and apply permitted overrides.
+
+    The shared ``protocol.split.valid_strategy`` in ``config/eval.yaml`` defaults
+    to ``ratio``. A run can override it with ``split.valid_strategy`` or a dotted
+    ``run.split.valid_strategy`` override. The inherited default preserves
+    holdout and legacy CV. Explicit run strategies require ``inner_valid`` CV.
+    The native split omits the default strategy to preserve cache identity.
 
     Args:
         path (str or Path): File or directory path for this operation.
@@ -663,18 +770,26 @@ def resolve(path, loader=yaml.SafeLoader, overrides=None):
     _unknown(protocol, {'split', 'root_validation'}, 'experiment protocol')
     if run.get('model') not in MODELS:
         raise ValueError('V2 unknown model identity')
-    if run.get('dataset') not in data_all.get('datasets', {}):
-        raise ValueError('V2 unknown dataset')
+    datasets = _mapping(data_all.get('datasets'), 'data.yaml datasets')
+    dataset = run.get('dataset')
+    if not isinstance(dataset, str) or not dataset or dataset not in datasets:
+        raise ValueError(f'V2 unknown dataset {dataset}. Define datasets.{dataset} in data.yaml first.')
+    if dataset in ('.', '..') or '/' in dataset or '\\' in dataset:
+        raise ValueError('Use a single directory name as the dataset key in data.yaml')
     if run.get('task') not in eval_all.get('tasks', {}):
         raise ValueError('V2 unknown task')
-    model = read(root / 'models' / (run['model'] + '.yaml'))
-    dataset_overrides = model.pop('dataset_overrides', {})
-    _mapping(dataset_overrides, 'model.dataset_overrides')
-    if set(dataset_overrides) - set(data_all['datasets']):
-        raise ValueError('V2 unknown dataset override')
-    for override in dataset_overrides.values():
-        _model(override, 'model.dataset_overrides', algorithm=run['model'])
-    model = _deep(model, dataset_overrides.get(run['dataset'], {}))
+
+    def recipe_settings(name):
+        """Read and validate dataset presets for both direct and nested recipes."""
+        doc = read(root / 'models' / (name + '.yaml'))
+        presets = _mapping(doc.pop('dataset_overrides', {}), 'model.dataset_overrides')
+        for key, override in presets.items():
+            if key not in datasets:
+                raise ValueError(f'V2 unknown dataset override {key}. Define it in data.yaml first.')
+            _model(override, 'model.dataset_overrides', algorithm=name)
+        return _deep(doc, presets.get(dataset, {})), presets
+
+    model, dataset_overrides = recipe_settings(run['model'])
     final = copy.deepcopy(eval_all['tasks'][run['task']])
     if 'root_validation' in final:
         protocol['root_validation'] = final.pop('root_validation')
@@ -708,13 +823,21 @@ def resolve(path, loader=yaml.SafeLoader, overrides=None):
             raise ValueError('native validation fields are derived; use eval.protocol.root_validation')
     _overlay(owners, writes)
 
-    def expand(section, ancestors=()):
+    if _mapping(owners['data'], 'data').get('dataset') != dataset:
+        raise ValueError(f'Set datasets.{dataset}.dataset to {dataset} in data.yaml. '
+                         'Use run.dataset to select a different dataset.')
+
+    def expand(section, presets, ancestors=(), prefix='model'):
         """Expand nested recipe references while checking for cycles."""
         import math
         identity = section['run']['model']
         if identity in ancestors:
             raise ValueError('Circular sub_models reference')
-        native, effective = _assemble(section)
+        children_settings = {}
+        if identity == 'HybridRP' and 'component_overrides' in section['model']:
+            section = copy.deepcopy(section)
+            children_settings = section['model'].pop('component_overrides')
+        native, effective = _assemble(section, datasets, presets, prefix)
         if identity != 'HybridRP':
             return native, effective
         children = section['model'].get('sub_models')
@@ -724,23 +847,25 @@ def resolve(path, loader=yaml.SafeLoader, overrides=None):
                 or not all(type(w) in (int, float) and math.isfinite(w) and w >= 0 for w in weights)
                 or sum(weights) <= 0):
             raise ValueError('ranking_weight must give each sub_model a nonnegative weight with positive total')
+        if any(not isinstance(name, str) or name not in MODELS for name in children):
+            raise ValueError('Each sub_models entry must name a known model recipe')
+        _unknown(children_settings, children, prefix + '.component_overrides')
         native['sub_models'] = []
         for recipe in children:
-            if not isinstance(recipe, str) or recipe not in MODELS:
-                raise ValueError('Each sub_models entry must name a known model recipe')
             if recipe in ancestors + (identity,):
                 raise ValueError('Circular sub_models reference')
             component = copy.deepcopy(section)
             component['run']['model'] = recipe
-            doc = read(root / 'models' / (recipe + '.yaml'))
-            changes = doc.pop('dataset_overrides', {})
-            component['model'] = _deep(doc, changes.get(run['dataset'], {}))
-            child, _ = expand(component, ancestors + (identity,))
+            child_prefix = prefix + '.component_overrides.' + recipe
+            child_model, child_presets = recipe_settings(recipe)
+            changes = _mapping(children_settings.get(recipe, {}), child_prefix)
+            component['model'] = _deep(child_model, changes)
+            child, _ = expand(component, child_presets, ancestors + (identity,), child_prefix)
             child.pop('data_path', None)
             native['sub_models'].append(child)
         return native, effective
 
-    native, effective = expand(owners)
+    native, effective = expand(owners, dataset_overrides)
     native.setdefault('data_path', str(Path(__file__).resolve().parents[2] / 'dataset'))
     return ResolvedV2(native, owners, files, effective, writes)
 

@@ -13,6 +13,8 @@ from recbole.utils import init_seed
 class HybridRP(MultiCriteriaRecommender):
     """Combine scaled scores from child models with normalized nonnegative weights.
 
+    The weighted combination follows Section IV.C, equation 8 in Zheng and Wang (2022).
+
     Args:
         config (MCConfig or dict): Ordered sub_models and one finite nonnegative weight each
             with a positive total.
@@ -24,6 +26,10 @@ class HybridRP(MultiCriteriaRecommender):
     Raises:
         ValueError: Models or weights are missing, misaligned, nonfinite, negative or sum to
             zero.
+
+    References:
+        - Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+          multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.
     """
 
     def __init__(self, config, dataset):

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>mcreckit.model.multi_criteria_recommender.hybridrp — MCRecKit 2.0.0</title>
+  <title>mcreckit.model.multi_criteria_recommender.hybridrp — MCRecKit 2.1.0</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#edf1f4;color:#263645;font:16px/1.63 system-ui,sans-serif}
@@ -40,7 +40,7 @@
 <body>
 <div class="shell">
   <aside aria-label="Module navigation">
-    <a class="brand" href="../index.html">MCRecKit 2.0.0</a>
+    <a class="brand" href="../index.html">MCRecKit 2.1.0</a>
     <p class="caption" role="heading"><span class="caption-text">Entry point and configuration</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="run_config.html">run_config</a></li>
@@ -58,6 +58,8 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.html">mcreckit.model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.abstract_recommender.html">mcreckit.model.abstract_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.html">mcreckit.model.general_recommender</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.model.general_recommender.ae.html">mcreckit.model.general_recommender.ae</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.html">mcreckit.model.multi_criteria_recommender</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.combrp.html">mcreckit.model.multi_criteria_recommender.combrp</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.model.multi_criteria_recommender.criteriarp.html">mcreckit.model.multi_criteria_recommender.criteriarp</a></li>
@@ -78,10 +80,12 @@
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.coverage.html">mcreckit.data.coverage</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.html">mcreckit.data.dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.general_dataloader.html">mcreckit.data.dataloader.general_dataloader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataloader.user_rating_dataloader.html">mcreckit.data.dataloader.user_rating_dataloader</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.html">mcreckit.data.dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.cleaning.html">mcreckit.data.dataset.cleaning</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.mcdataset.html">mcreckit.data.dataset.mcdataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.multi_criteria_dataset.html">mcreckit.data.dataset.multi_criteria_dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.data.dataset.positive_loo.html">mcreckit.data.dataset.positive_loo</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.data.utils.html">mcreckit.data.utils</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.html">mcreckit.sampler</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.sampler.sampler.html">mcreckit.sampler.sampler</a></li>
@@ -89,6 +93,7 @@
 <p class="caption" role="heading"><span class="caption-text">Training and evaluation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.html">mcreckit.trainer</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.ae_trainer.html">mcreckit.trainer.ae_trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.trainer.trainer.html">mcreckit.trainer.trainer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.evaluator.html">mcreckit.evaluator</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mcreckit.cold_evaluation.html">mcreckit.cold_evaluation</a></li>
@@ -130,6 +135,7 @@
 <dt class="sig sig-object py" id="mcreckit.model.multi_criteria_recommender.hybridrp.HybridRP">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mcreckit.model.multi_criteria_recommender.hybridrp.</span></span><span class="sig-name descname"><span class="pre">HybridRP</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dataset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.multi_criteria_recommender.hybridrp.HybridRP" title="Link to this definition"></a></dt>
 <dd><p>Combine scaled scores from child models with normalized nonnegative weights.</p>
+<p>The weighted combination follows Section IV.C, equation 8 in Zheng and Wang (2022).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -149,6 +155,11 @@ with a positive total.</p></li>
     zero.</p>
 </dd>
 </dl>
+<p class="rubric">References</p>
+<ul class="simple">
+<li><p>Zheng Y., Wang D. X. (2022). Multi-criteria ranking: Next generation of
+multi-criteria recommendation framework. IEEE Access, 10, 90715-90725.</p></li>
+</ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="mcreckit.model.multi_criteria_recommender.hybridrp.HybridRP.load_state_dict">
 <span class="sig-name descname"><span class="pre">load_state_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mcreckit.model.multi_criteria_recommender.hybridrp.HybridRP.load_state_dict" title="Link to this definition"></a></dt>

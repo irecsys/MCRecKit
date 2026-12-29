@@ -106,38 +106,60 @@ def formal_reproducibility(config=None, document=None):
     return document['reproducibility']
 
 
-def gradient_schedule_defaults(document, algorithm, dataset):
+def gradient_schedule_defaults(document, algorithm, dataset, datasets=None):
     """Select the shared training schedule for a model and dataset.
 
     Args:
-        document (dict): Parsed policy document. When omitted, use the corresponding global
-            file.
+        document (dict): Parsed train.yaml with interaction batch sizes and, for IndAE,
+            a separate mapping of user batch sizes.
         algorithm (str): Selected model or recipe name.
-        dataset (str): Dataset key, itm, opentable or yahoo13.
+        dataset (str): Selected key in data.yaml.
+        datasets (collection of str or None): Keys declared in the active data.yaml.
+            Defaults to the keys in the source tree's data.yaml.
 
     Returns:
-        dict: Shared gradient settings, or an empty mapping for OMOMany.
+        dict: Shared gradient settings and, for IndAE, a user batch size
+            for the criterion stage. OMOMany returns an empty mapping.
 
     Raises:
         ValueError: The document or batch-size map is invalid.
-        KeyError: No batch size exists for the dataset.
     """
+    if datasets is None:
+        path = Path(__file__).resolve().parents[2] / 'config/data.yaml'
+        datasets = yaml.safe_load(path.read_text())['datasets']
+    policy = document
+    if not isinstance(policy, dict) or set(policy) - {
+            'gradient', 'interaction_batch_size', 'ae_user_batch_size'}:
+        raise ValueError('unknown global training policy field')
+    for unit, count in (('interaction_batch_size', 'rows'),
+                        ('ae_user_batch_size', 'users with observations')):
+        values = policy.get(unit, {})
+        if not isinstance(values, dict):
+            raise ValueError(f'train.{unit} must map dataset names to positive integers in train.yaml')
+        for key, size in values.items():
+            if key not in datasets:
+                raise ValueError(f'train.{unit}.{key} refers to an unknown dataset. '
+                                 f'Define datasets.{key} in data.yaml first.')
+            if type(size) is not int or size <= 0:
+                raise ValueError(f'train.{unit}.{key} must be a positive integer')
+        if dataset not in values and (unit == 'interaction_batch_size' or algorithm == 'CombRP_Ind_AE'):
+            path = f'train.{unit}.{dataset}'
+            raise ValueError(
+                f'Missing {path}. Set {unit}.{dataset} in train.yaml or use '
+                f'"{path}: <positive integer>" under overrides in the run file. '
+                f'Divide the number of fold 0 FIT {count} by 10 and choose the nearest '
+                'power of two by absolute distance.'
+            )
     if algorithm == 'OMOMany':
         return {}
-    policy = document
-    if set(policy) != {'gradient', 'interaction_batch_size'}:
-        raise ValueError('unknown global training policy field')
-    for unit in ('interaction_batch_size',):
-        values = policy[unit]
-        if (not isinstance(values, dict) or set(values) != {'itm', 'opentable', 'yahoo13'}
-                or any(type(v) is not int or v <= 0 for v in values.values())):
-            raise ValueError('invalid global ' + unit)
+    if 'gradient' not in policy:
+        raise ValueError('Missing gradient in train.yaml')
     shared = dict(gradient_training_policy(document),
                   early_stopping_enabled=policy['gradient']['early_stopping']['enabled'],
                   train_batch_size=policy['interaction_batch_size'][dataset])
     result = {'shared': shared}
-
-
+    if algorithm == 'CombRP_Ind_AE':
+        result['criteria_model'] = {'train_batch_size': policy['ae_user_batch_size'][dataset]}
     return result
 
 

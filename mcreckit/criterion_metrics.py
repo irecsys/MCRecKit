@@ -21,6 +21,7 @@ from .model.multi_criteria_recommender.moneumf import MONeuMF
 from .utils.metric_aggregation import calculate_average_metrics
 from .config.cv import uses_best_selection
 from recbole.model.general_recommender.neumf import NeuMF
+from .model.general_recommender.ae import AE
 
 _REPORT_BATCH_SIZE = 256
 
@@ -76,11 +77,11 @@ def criterion_sources(model, trainer, path='root', rating_api='predict'):
 
 @criterion_sources.register(CriteriaRP)
 def _independent(model, trainer, path='root', rating_api='predict'):
-    """Require a rating-compatible independent NeuMF predictor for each criterion."""
+    """Require a rating-compatible independent AE or NeuMF predictor for each criterion."""
     leaf = model.general_model
-    if not (isinstance(leaf, NeuMF)
-            and isinstance(leaf.sigmoid, torch.nn.Identity)
-            and isinstance(leaf.loss, torch.nn.MSELoss)):
+    if not (isinstance(leaf, AE) or
+            (isinstance(leaf, NeuMF) and isinstance(leaf.sigmoid, torch.nn.Identity)
+             and isinstance(leaf.loss, torch.nn.MSELoss))):
         raise NotImplementedError('criterion report requires an explicit rating-semantic independent leaf')
     return [CriterionSource(model, trainer, path, 'independent', rating_api)]
 
@@ -175,7 +176,7 @@ def _source_state(source, field):
     model, trainer = source.model, source.trainer
     if source.kind == 'independent':
         state = model.trained_weights[field]
-        auxiliary = None
+        auxiliary = getattr(model, 'trained_histories', {}).get(field)
         epoch = trainer.best_model_state.get('epoch', {}).get(field)
 
 
@@ -201,11 +202,17 @@ def _native_predictions(source, rows):
             leaf = copy.deepcopy(model.general_model)
             leaf.load_state_dict(model.trained_weights[field])
             leaf.eval()
-
-
-            for start in range(0, len(rows), _REPORT_BATCH_SIZE):
-                chunk = copy.deepcopy(rows[start:start + _REPORT_BATCH_SIZE]).to(model.device)
-                result[field].append(leaf.predict(chunk).detach().cpu())
+            if isinstance(leaf, AE):
+                leaf.LABEL = field
+                leaf.load_other_parameter(copy.deepcopy(model.trained_histories[field]))
+                users, inverse = torch.unique(rows[uid], sorted=True, return_inverse=True)
+                dense = leaf.reconstruct_users(users.to(model.device))
+                value = dense[inverse.to(model.device), (rows[iid].long() - 1).to(model.device)]
+                result[field] = [value.detach().cpu()]
+            else:
+                for start in range(0, len(rows), _REPORT_BATCH_SIZE):
+                    chunk = copy.deepcopy(rows[start:start + _REPORT_BATCH_SIZE]).to(model.device)
+                    result[field].append(leaf.predict(chunk).detach().cpu())
         if source.rating_api == 'predict' and model.eval_mode == 'labeled':
             result = {f: [torch.clamp(x, model.min_rating_value, model.max_rating_value) for x in values]
                       for f, values in result.items()}

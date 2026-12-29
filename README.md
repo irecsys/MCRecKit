@@ -1,4 +1,4 @@
-# MCRecKit 2.0.0
+# MCRecKit 2.1.0
 
 MCRecKit trains and evaluates multi-criteria recommenders. An interaction has an overall rating and several criterion ratings. For instance, an OpenTable review rates food, service, ambience and value. Use a rating model to predict a score or a ranking model to recommend items.
 
@@ -8,7 +8,7 @@ Open apidocs/build/html/index.html in a browser after cloning; GitHub shows the 
 
 ## Install and run
 
-MCRecKit 2.0.0 supports only Python 3.9. It was tested on Linux x86-64. In the cloned repository, create and activate a fresh environment. Keep the source tree for the bundled recipes and datasets.
+MCRecKit 2.1.0 supports only Python 3.9. It was tested on Linux x86-64. In the cloned repository, create and activate a fresh environment. Keep the source tree for the bundled recipes and datasets.
 
 ```bash
 python3.9 -m venv .venv
@@ -68,11 +68,12 @@ python -m pytest -q -p no:cacheprovider tests
 
 ## Pick an example
 
-Replace `itm` with `opentable` or `yahoo13` in any run filename. There are 21 run files. Each one selects a single experiment.
+Replace `itm` with `opentable`, `opentable2` or `yahoo13` in any run filename. There are 32 run files. Each one selects a single experiment.
 
 | Example in `config/run/` | Components and purpose |
 |---|---|
 | `itm_IndNeuMF.yaml` | CombRP combines independent CriteriaRP estimates from NeuMF through OverallRP. |
+| `itm_IndAE.yaml` | CombRP reconstructs each criterion from user rating vectors with an independent autoencoder and combines the predictions through OverallRP. |
 | `itm_MONeuMF.yaml` | CombRP combines MONeuMF predictions through OverallRP. MONeuMF uses the JointRP interface for simultaneous prediction. |
 | `itm_CriteriaSort.yaml` | CriteriaSort orders MONeuMF predictions by fast non-dominated sorting. |
 | `itm_CriteriaSort_Relaxed.yaml` | CriteriaSort uses EpsilonDominance with epsilon 0.1. |
@@ -80,7 +81,9 @@ Replace `itm` with `opentable` or `yahoo13` in any run filename. There are 21 ru
 | `itm_MCTF.yaml` | MCTF estimates the overall rating and criterion ratings with tensor factorization. |
 | `itm_OMO.yaml` | OMOMany fuses neighborhood similarity with ordered weighted aggregation. |
 
-The nine model classes are available under `mcreckit.model.multi_criteria_recommender`. OverallRP, CriteriaRP and JointRP also provide reusable components. Set `GENERAL_MODEL` in the CriteriaRP configuration to the name of a RecBole model. Only NeuMF has been tested. Other RecBole models may need a compatible prediction head and training interface.
+The nine model classes are available under `mcreckit.model.multi_criteria_recommender`. OverallRP, CriteriaRP and JointRP also provide reusable components. Set `GENERAL_MODEL` in the CriteriaRP configuration to the name of a RecBole model. Among RecBole models, only NeuMF has been tested. Other RecBole models may need a compatible prediction head and training interface.
+
+IndAE adapts the per-criterion reconstruction stage of AE-MCCF. Each autoencoder learns from observed ratings only. A single OverallRP network combines criterion estimates for all users. AE-MCCF trains a separate aggregation network for each user. See the [IndAE recipe](config/models/CombRP_Ind_AE.yaml) for the source and settings. All four IndAE examples cover top-N ranking. Rating prediction with IndAE has not been validated in 2.1.0.
 
 ## Configure a run
 
@@ -123,7 +126,7 @@ overrides:
 
 MONeuMF and OverallRP use `linear` by default. `linear`, `identity` and null leave predictions unchanged. `relu` clips negative values to zero, `leakyrelu` keeps a negative slope, and `sigmoid` maps to the unit interval. `softmax` normalizes along dimension one. Avoid it for a single output because the result is always one. CriteriaRP uses a separate general predictor with an identity head.
 
-For a single three-way split, use the following settings. The three positive numbers give relative weights for training, validation and testing. For cross-validation, `run.split.protocol: inner_valid` reserves a fraction of each user's training rows for validation in each fold. Multiply the row count by `valid_ratio` (default 0.1) and round down. The older `run.split.protocol: legacy` setting skips this separate validation split.
+For a single three-way split, use the following settings. The three positive numbers give relative weights for training, validation and testing. For cross-validation, `run.split.protocol: inner_valid` reserves validation rows inside each outer training fold. See [Evaluation protocol](#evaluation-protocol) for the four strategies. The older `run.split.protocol: legacy` setting skips this separate validation split.
 
 ```yaml
 overrides:
@@ -140,17 +143,46 @@ Use `experiment.root_validation.metric` and `experiment.root_validation.directio
 
 ## Datasets
 
-The files and dataset notes are unchanged from 1.0.0. Counts describe the raw interaction files before cleaning. The criteria count excludes the overall rating.
+To use your own ratings, follow [Add a dataset](docs/DATASETS.md).
+
+The three original datasets and their notes are unchanged from 1.0.0. Version 2.1.0 adds a second OpenTable variant. Counts describe the raw interaction files before cleaning. The criteria count excludes the overall rating.
 
 | Dataset | Rows | Users | Items | Criteria | Rating range | Relevant | Training batch |
 |---|---:|---:|---:|---|---|---|---:|
 | [ITM-Rec](dataset/itm/ReadMe.txt) | 5,230 | 454 | 70 | 3 (app, data, ease) | 1 to 5 | >= 4 | 256 |
-| [OpenTable](dataset/opentable/ReadMe.txt) | 19,537 | 1,309 | 91 | 4 (food, service, ambience, value) | 1 to 5 | >= 4 | 512 |
+| [OpenTable](dataset/opentable/README.md) | 19,537 | 1,309 | 91 | 4 (food, service, ambience, value) | 1 to 5 | >= 4 | 512 |
+| [OpenTable (opentable2)](dataset/opentable2/README.md) | 6,366 | 1,309 | 91 | 4 (food, service, ambience, value) | 1 to 5 | >= 4 | 512 |
 | [Yahoo! Movies](dataset/yahoo13/ReadMe.txt) | 62,156 | 6,078 | 976 | 4 (rating1 through rating4) | 1 to 13 | >= 8 | 4,096 |
+
+**Which OpenTable file should I use?** Keep `opentable` to reproduce the original runs. By default, MCRecKit keeps the first eligible row for each user and restaurant. Use `opentable2` for the [RecData cleaned version](https://github.com/irecsys/RecData/tree/main/OpenTable#special-notes), which keeps the last row in file order. Both have 6,366 distinct pairs, but the ratings differ for 1,397 pairs. Report the variant you used.
+
+```sh
+python run_config.py config/run/opentable2_IndAE.yaml --serial
+```
 
 ## Evaluation protocol
 
-By default, cleaning drops rows with missing criterion values and removes duplicate user-item pairs before splitting. Each of five user-wise outer folds reserves ten percent of the remaining training data for inner validation. Warm-only evaluation requires users and items seen during fitting. Validation selects model states before held-out evaluation. Trainable rating components minimize RMSE. The ranking task reports Recall, Precision, NDCG and F1 at 10, 20, 30, 40 and 50, with validation Recall@10 used to select the full model.
+By default, cleaning drops rows with missing criterion values and removes duplicate user-item pairs before five user-wise folds are formed. In each fold, `n` is a user's number of outer training rows before validation. [config/eval.yaml](config/eval.yaml) sets `protocol.split.valid_strategy` to `ratio`. At `valid_ratio: 0.1`, users with fewer than ten rows contribute no validation data. Warm-only evaluation requires users and items seen during fitting.
+
+| `run.split.valid_strategy` | Rating and criterion validation | Top-N validation | `run.split.loo_cold_policy` |
+|---|---|---|---|
+| `ratio` (default) | Random `floor(n * valid_ratio)` rows | All selected positives | Omit |
+| `positive_loo` | One positive if available and `n >= 2` | The same positive | `keep` (default) or `redraw` |
+| `rating_loo` | One rating of any score if `n >= 2` | Only if positive | Explicit `redraw` required |
+| `positive_plus_rating` | The positive draw plus one remaining rating of any score if the original `n >= 3` | Only the first draw | Explicit `redraw` required |
+
+To increase validation coverage for one run, add the following block to its run file. Leave the shared default in place for other runs. The optional split seed fixes partitions independently of the training seed. Omit it to retain the original seeding behavior.
+
+```yaml
+split:
+  seed: 314159
+  valid_strategy: positive_plus_rating
+  loo_cold_policy: redraw
+```
+
+`redraw` skips a choice if it would remove an item's last training row and tries another when possible. Rating and criterion selection use the union of both draws, so the sample still favors high scores. See [Validation strategies](docs/VALIDATION.md) for eligibility, random streams and limitations.
+
+Trainable rating components minimize validation RMSE. The ranking task reports Recall, Precision, NDCG and F1 at 10, 20, 30, 40 and 50, with validation Recall@10 used to select the full model.
 
 The labeled ranking protocol scores eligible candidates across the catalog. It sorts raw scores in descending order and breaks ties by ascending internal item ID. Rating errors use bounded predictions. Candidate scoring is chunked. Normalization for criterion ranking is independent of evaluation batches.
 
@@ -164,6 +196,7 @@ The examples use seed 2024. Record the resolved inputs, package versions, hardwa
 
 | Release | Date |
 |---|---|
+| 2.1.0 | 12/29/2026 |
 | 2.0.0 | 12/25/2026 |
 | 1.0.0 | 11/24/2024 |
 

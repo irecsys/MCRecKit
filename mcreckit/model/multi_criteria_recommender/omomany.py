@@ -11,8 +11,7 @@ class OMOMany(MultiCriteriaRecommender):
     """Estimate ratings from neighbors using ordered weighted criterion aggregation.
 
     Select OS or CRS and the most, least or many quantifier. The default is OS with many.
-    Similarity statistics are computed during fitting. See Anwar, Wasid, Zafar and Iqbal,
-    Cluster Computing (2025).
+    Similarity statistics are computed during fitting.
 
     Args:
         config (MCConfig): Neighborhood size, rating range, similarity_type, owa_quantifier and
@@ -24,6 +23,11 @@ class OMOMany(MultiCriteriaRecommender):
 
     Raises:
         ValueError: The similarity, quantifier or algorithm identity is unsupported.
+
+    References:
+        - Anwar, Wasid, Zafar and Iqbal (2025). An efficient framework to combat
+          multidimensionality in multi-criteria recommender systems. Cluster Computing,
+          28, 245.
     """
     type = MCModelType.MULTICRITERIA
     prediction_state_fields = ('total_similarity', 'user_mean_ratings', 'rating_matrix',

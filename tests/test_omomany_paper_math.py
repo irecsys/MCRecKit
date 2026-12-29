@@ -1,5 +1,5 @@
 """Approved OMO-Many mathematics; references never call product math helpers."""
-from conftest import case
+from conftest import DATASETS, case
 import copy
 import math
 
@@ -161,7 +161,7 @@ def test_wrong_named_variants_and_version_switches_fail(cfg, key, value):
         model(cfg)
 
 
-@pytest.mark.parametrize('dataset', ['itm', 'opentable', 'yahoo13'])
+@pytest.mark.parametrize('dataset', DATASETS)
 def test_default_configs_have_one_algorithm_identity(dataset):
     cfg = case('omo', dataset)
     m = model(cfg, len(cfg['MULTI_LABEL_FIELD']))
